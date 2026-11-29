@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Toy-Box Band</title>
+<style>
+/* =====================================================================
+   디자인 토큰 — 색은 배경·캐릭터 그림에서 뽑은 그대로 유지
+   스타일: 종이·펠트를 겹겹이 오려 붙인 입체 디오라마 + 흰 스티커 테두리 + 도트 질감
+   ===================================================================== */
+@font-face{font-family:"TBPop";src:url(assets/fonts/Poppins-Bold.ttf) format("truetype");font-weight:700 900}
+:root{
+  --ink:#231c18; --ink2:#4a3a30;
+  --cream:#f4ead4; --white:#fffaf0;
+  --tomato:#e4572e; --tomato-d:#b83f1d; --tomato-l:#f3a68c;
+  --teal:#6cc5c1;   --teal-d:#3a9893;   --teal-l:#b5e3e0; --teal-dd:#1f5e5b;
+  --mustard:#e2a93b;--mustard-d:#b47e1c;--mustard-l:#f3d38f;
+  --kraft:#c49a6a;  --kraft-d:#9a7246;  --kraft-l:#e2c9a5;
+  --news:#a9a296;   --news-l:#d9d4c8;
+  --f:"TBPop","Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;
+  --beat:.375s;
+  --sh:drop-shadow(0 .45cqw .55cqw rgba(45,22,8,.35));   /* 종이 한 겹 그림자 */
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;background:#0f1d1c;overflow:hidden;font-family:var(--f);color:var(--ink)}
+body{display:flex;align-items:center;justify-content:center;touch-action:none}
+button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
+#game{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;background:var(--teal-dd);container-type:size}
+.layer{position:absolute;inset:0}
+.hidden{display:none!important}
+#stage{z-index:0}#bench{z-index:2}#fx{z-index:3}#disc{z-index:4}#curtains{z-index:5}
+#sTitle,#sGuide,#sEnd,#sJunk{z-index:6}#heroLayer{z-index:8}#book{z-index:10}#trans{z-index:20}#loading{z-index:30}
+
+/* ---------- 공통 무대 배경 (메뉴 화면들) ---------- */
+.backdrop{position:absolute;inset:0;background:
+  radial-gradient(ellipse 55% 60% at 50% 42%,rgba(255,226,170,.55),rgba(255,226,170,0) 70%),
+  radial-gradient(ellipse at 50% 120%,var(--teal-d),transparent 70%),
+  linear-gradient(var(--teal-dd),#2a7570 60%,#256a66)}
+.backdrop::after{content:"";position:absolute;inset:0;background:url(assets/tex/paper.jpg) 0 0/26cqw;mix-blend-mode:multiply;opacity:.5}
+.dots{background-image:radial-gradient(rgba(255,250,240,.22) 26%,transparent 29%);background-size:.9cqw .9cqw}
+.valance{position:absolute;left:-2%;right:-2%;top:0;height:13%;filter:var(--sh);pointer-events:none}
+.valance svg{width:100%;height:100%;display:block}
+.sideCurt{position:absolute;top:0;bottom:0;width:12%;filter:var(--sh);pointer-events:none}
+.sideCurt svg{width:100%;height:100%;display:block}
+.sideCurt.l{left:-1%} .sideCurt.r{right:-1%;transform:scaleX(-1)}
+.hang{position:absolute;top:0;transform-origin:50% 0;pointer-events:none;animation:swing calc(var(--beat)*4) ease-in-out infinite alternate}
+.hang i{display:block;margin:0 auto;width:.18cqw;background:var(--kraft-l)}
+.hang svg{display:block;filter:var(--sh)}
+@keyframes swing{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+#titleHangs .hang{animation:starBob 1.6s ease-in-out infinite alternate}
+@keyframes starBob{from{transform:translateY(-1.2cqw)}to{transform:translateY(1.2cqw)}}
+.clouds{position:absolute;left:-2%;right:-2%;bottom:-1%;pointer-events:none}
+.clouds svg{width:100%;height:100%;display:block}
+
+/* ---------- 둥근 스티커 버튼 (pill) ---------- */
+.pill{--c:var(--mustard);--cd:var(--mustard-d);position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.8cqw;
+  font-weight:900;font-size:1.7cqw;letter-spacing:-.02em;color:var(--white);padding:1cqw 2.6cqw;border-radius:99cqw;
+  background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0) 55%),radial-gradient(rgba(255,250,240,.3) 26%,transparent 29%) 0 0/.8cqw .8cqw,var(--c);
+  border:.38cqw solid var(--white);box-shadow:0 .5cqw 0 var(--cd),0 1cqw 1.4cqw rgba(35,18,6,.35);
+  text-shadow:0 .2cqw 0 var(--cd),.12cqw 0 0 var(--cd),-.12cqw 0 0 var(--cd),0 -.12cqw 0 var(--cd);transition:filter .12s}
+.pill:hover{filter:brightness(1.07)}
+.pill.tomato{--c:var(--tomato);--cd:var(--tomato-d)} .pill.teal{--c:var(--teal);--cd:var(--teal-d)} .pill.kraft{--c:var(--kraft);--cd:var(--kraft-d)}
+.pill.cream{--c:var(--cream);--cd:var(--kraft-d);color:var(--ink);text-shadow:none}
+.pill.big{font-size:2.9cqw;padding:1.3cqw 3.6cqw;border-width:.45cqw}
+.pill.small{font-size:1.25cqw;padding:.6cqw 1.6cqw;border-width:.3cqw;box-shadow:0 .35cqw 0 var(--cd),0 .6cqw 1cqw rgba(35,18,6,.3)}
+.pill svg{width:1.1em;height:1.1em;filter:drop-shadow(0 .15cqw 0 var(--cd))}
+.ibtn{--c:var(--cream);--cd:var(--kraft-d);width:4.6cqw;height:4.6cqw;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);
+  background:linear-gradient(rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--c);border:.34cqw solid var(--white);box-shadow:0 .4cqw 0 var(--cd),0 .8cqw 1.2cqw rgba(35,18,6,.3)}
+.ibtn svg{width:2.1cqw;height:2.1cqw}
+.ibtn.tomato{--c:var(--tomato);--cd:var(--tomato-d);color:var(--white)} .ibtn.teal{--c:var(--teal);--cd:var(--teal-d);color:var(--white)} .ibtn.mustard{--c:var(--mustard);--cd:var(--mustard-d);color:var(--white)}
+/* 종이 화살표 태그 (뒤로) */
+.tag{position:absolute;display:flex;align-items:center;gap:.7cqw;font-weight:900;font-size:1.6cqw;color:var(--ink);padding:.9cqw 2.2cqw .9cqw 3.2cqw;
+  background:url(assets/tex/paper.jpg) 0 0/26cqw;filter:var(--sh);clip-path:polygon(16% 0,100% 0,100% 100%,16% 100%,0 50%)}
+.tag svg{width:1.7cqw;height:1.7cqw}
+/* 이름표 (제목 배너) */
+.banner{position:absolute;display:inline-flex;align-items:center;font-weight:900;color:var(--white);font-size:3cqw;padding:.9cqw 3cqw;border-radius:2.4cqw;
+  background:linear-gradient(rgba(255,255,255,.25),transparent 60%),radial-gradient(rgba(255,250,240,.3) 26%,transparent 29%) 0 0/.8cqw .8cqw,var(--tomato);
+  border:.42cqw solid var(--white);box-shadow:0 .5cqw 0 var(--tomato-d),0 1cqw 1.4cqw rgba(35,18,6,.35);text-shadow:0 .22cqw 0 var(--tomato-d),.14cqw 0 0 var(--tomato-d),-.14cqw 0 0 var(--tomato-d),0 -.14cqw 0 var(--tomato-d)}
+.tape{position:absolute;width:6cqw;height:2cqw;background:rgba(242,228,186,.88);box-shadow:0 .1cqw .3cqw rgba(0,0,0,.15);z-index:3;
+  clip-path:polygon(0 10%,5% 0,10% 12%,15% 0,100% 0,95% 15%,100% 30%,95% 50%,100% 70%,95% 85%,100% 100%,0 100%,5% 85%,0 70%,5% 50%,0 30%)}
+/* 크림 종이 판넬 */
+.panel{position:absolute;border-radius:1.6cqw;border:.42cqw solid var(--white);
+  background:radial-gradient(rgba(196,154,106,.22) 26%,transparent 29%) 0 0/.9cqw .9cqw,url(assets/tex/paper.jpg) 0 0/26cqw;
+  box-shadow:0 .55cqw 0 var(--kraft-d),0 1.2cqw 2cqw rgba(30,15,5,.35)}
+.otext{color:var(--white);font-weight:900;text-shadow:0 .25cqw 0 var(--ink2),.16cqw 0 0 var(--ink2),-.16cqw 0 0 var(--ink2),0 -.16cqw 0 var(--ink2),.12cqw .12cqw 0 var(--ink2),-.12cqw .12cqw 0 var(--ink2)}
+
+/* =====================================================================
+   무대
+   ===================================================================== */
+#stage{overflow:hidden}
+#stageInner{position:absolute;inset:0;will-change:transform}
+.bgimg{position:absolute;top:0;height:100%;left:-.39%;width:100.78%;object-fit:cover;pointer-events:none}
+#bgColor{opacity:0;transition:opacity 1s}
+.lampG{position:absolute;width:7cqw;height:7cqw;margin:-3.5cqw 0 0 -3.5cqw;border-radius:50%;background:radial-gradient(circle,rgba(255,246,210,.95),rgba(255,220,140,.35) 40%,transparent 68%);opacity:0}
+.beam{position:absolute;transform-origin:50% 0;pointer-events:none;opacity:0;transition:opacity .4s;background:linear-gradient(rgba(255,240,190,.5),rgba(255,236,170,.06) 92%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%)}
+.beam.on{opacity:1}
+.cover{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.cover svg{width:100%;height:100%;overflow:visible}
+.cover.hover .rim{stroke:var(--mustard);stroke-width:8}
+.cover.pending .dash{animation:spin 1.2s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.padGlow{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(ellipse,rgba(255,250,220,.9),rgba(255,214,120,.4) 45%,transparent 70%)}
+#tint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
+#bunting{position:absolute;left:0;right:0;top:-1%;height:12%;pointer-events:none;transform:translateY(-110%);transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+#bunting svg{width:100%;height:100%;overflow:visible;filter:var(--sh)}
+#stage.lv3 #bunting{transform:translateY(0)}
+#bunting .flag{transform-box:fill-box;transform-origin:50% 0;animation:flag calc(var(--beat)*2) ease-in-out infinite alternate}
+@keyframes flag{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+
+.toy{position:absolute;aspect-ratio:870/605;transform:translate(-50%,-98.6%);pointer-events:none}
+.toy .hit{position:absolute;left:30%;right:30%;top:4%;bottom:0;pointer-events:auto;cursor:grab}
+.toy .body{position:absolute;inset:0;transform-origin:50% 98.6%;will-change:transform}
+.toy svg{width:100%;height:100%;overflow:visible}
+.toy .shadow{position:absolute;left:36%;right:36%;bottom:-.8%;height:5%;border-radius:50%;background:rgba(20,12,8,.4)}
+.toy.dragging .shadow{opacity:.2}
+.toy .nm{position:absolute;left:50%;bottom:-2.2cqw;transform:translateX(-50%);white-space:nowrap;font-size:1cqw;font-weight:900;color:var(--ink);background:var(--cream);border:.2cqw solid var(--white);
+  padding:.15cqw .8cqw;border-radius:2cqw;box-shadow:0 .2cqw .4cqw rgba(0,0,0,.25);pointer-events:none;opacity:0;transition:opacity .2s}
+.toy.onstage:hover .nm{opacity:1}
+.toy .new{position:absolute;right:22%;top:2%;font-weight:900;font-size:1.2cqw;color:var(--white);background:var(--tomato);border:.24cqw solid var(--white);padding:.2cqw .8cqw;border-radius:2cqw;
+  box-shadow:0 .25cqw 0 var(--tomato-d);transform:rotate(10deg) scale(0);pointer-events:none}
+
+/* 아래 작업대 (둥근 판 + 색 칸) */
+#tray{position:absolute;left:8%;right:8%;bottom:1.8%;height:17%}
+.slot{position:absolute;top:13%;bottom:13%;width:10.6%;border-radius:1.1cqw;border:.32cqw solid var(--white);box-shadow:inset 0 -.4cqw 0 rgba(0,0,0,.08)}
+.slot.away::after{content:"무대 위 ★";position:absolute;left:0;right:0;top:40%;text-align:center;font-size:1cqw;font-weight:900;color:rgba(35,28,24,.45)}
+.add{position:absolute;inset:7%;border:.24cqw dashed rgba(255,250,240,.95);border-radius:.8cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25cqw;
+  font-weight:900;font-size:1.05cqw;color:var(--ink2)}
+.add b{display:flex;align-items:center;justify-content:center;width:2.7cqw;height:2.7cqw;border-radius:50%;background:var(--white);font-size:2.2cqw;line-height:1;color:var(--tomato);box-shadow:0 .25cqw .4cqw rgba(0,0,0,.2)}
+.add:hover b{transform:scale(1.12)}
+/* 무대 위 정보 */
+#meter{position:absolute;left:50%;top:2.6%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.8cqw}
+#meter .lab{font-weight:900;font-size:1.8cqw;padding:.45cqw 2.4cqw;border-radius:2cqw;background:var(--cream);border:.34cqw solid var(--white);box-shadow:0 .35cqw 0 var(--kraft-d),0 .6cqw 1cqw rgba(0,0,0,.3)}
+#meter .bar{position:relative;width:30cqw;height:1.7cqw;border-radius:2cqw;background:var(--news-l);border:.3cqw solid var(--white);box-shadow:0 .5cqw 1cqw rgba(0,0,0,.3);overflow:hidden}
+#meter .bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2cqw;transition:width .5s cubic-bezier(.3,1.4,.5,1);
+  background:linear-gradient(rgba(255,255,255,.35),transparent 60%),radial-gradient(rgba(255,250,240,.35) 26%,transparent 29%) 0 0/.7cqw .7cqw,var(--mustard)}
+#meter .bar b{position:absolute;top:50%;width:.5cqw;height:.5cqw;margin:-.25cqw 0 0 -.25cqw;border-radius:50%;background:rgba(35,28,24,.25)}
+#hint{position:absolute;left:50%;top:15%;transform:translateX(-50%);white-space:nowrap;font-weight:900;font-size:1.25cqw;padding:.4cqw 1.6cqw;color:var(--ink);
+  background:rgba(242,228,186,.92);border-radius:.3cqw;box-shadow:0 .3cqw .6cqw rgba(0,0,0,.2);pointer-events:none}
+#hud{position:absolute;top:3%;right:2%;display:flex;gap:1.1cqw}
+#btnHome{left:1.5%;top:3.4%}
+#endBtn{position:absolute;right:2.4%;top:13.5%;transform:scale(0);transform-origin:100% 0}
+#endBtn.show{animation:popIn .5s cubic-bezier(.3,1.6,.5,1) forwards,wiggle 1.6s 1s ease-in-out infinite}
+@keyframes popIn{from{transform:scale(0) rotate(-15deg)}to{transform:scale(1) rotate(0)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}10%{transform:rotate(-4deg) scale(1.05)}20%{transform:rotate(3deg) scale(1.05)}30%{transform:rotate(0) scale(1)}}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* =====================================================================
+   커튼 (무대 열고 닫기 / 화면 전환 공용)
+   ===================================================================== */
+.curtPair{pointer-events:none}
+.cHalf{position:absolute;top:0;bottom:0;width:51%;will-change:transform;transition:transform .9s cubic-bezier(.7,0,.2,1);filter:drop-shadow(0 0 1.2cqw rgba(30,10,4,.5))}
+.cHalf::before{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,var(--tomato-d) 0,var(--tomato) 3%,#ef7650 5.5%,var(--tomato) 8%,var(--tomato-d) 11%),var(--tomato)}
+.cHalf::after{content:"";position:absolute;inset:0;background:url(assets/tex/paper.jpg) 0 0/26cqw;mix-blend-mode:multiply;opacity:.55}
+.cHalf.L{left:0} .cHalf.R{right:0}
+.curtPair .val{position:absolute;left:-1%;right:-1%;top:0;height:12%;transition:transform .6s;filter:var(--sh)}
+.curtPair .val svg{width:100%;height:100%;display:block}
+.curtPair.open .cHalf.L{transform:translateX(-102%)} .curtPair.open .cHalf.R{transform:translateX(102%)} .curtPair.open .val{transform:translateY(-110%)}
+#trans{pointer-events:none}#trans .tw{position:absolute;inset:0;clip-path:circle(0% at 50% 50%)}
+#trans .tdot{background-image:radial-gradient(rgba(255,240,220,.22) 22%,transparent 24%);background-size:1.4cqw 1.4cqw}
+#tIcons{position:absolute;inset:0}#tIcons .ti{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%) scale(0);filter:drop-shadow(0 .3cqw 0 rgba(35,28,24,.25))}
+#trans.busy{pointer-events:auto}
+
+
+/* =====================================================================
+   타이틀
+   ===================================================================== */
+#logo{position:absolute;left:4%;top:17%;width:50%;transform-origin:50% 55%;animation:softPulse 2.2s ease-in-out infinite alternate;filter:drop-shadow(0 .8cqw 1cqw rgba(20,10,4,.4))}
+#logo svg{width:100%;display:block;overflow:visible}
+@keyframes softPulse{from{scale:1}to{scale:1.035}}
+#logo .spk{transform-box:fill-box;transform-origin:center;animation:spk 1.8s ease-in-out infinite}
+@keyframes spk{0%,55%,100%{transform:scale(0) rotate(0);opacity:0}70%{transform:scale(1) rotate(45deg);opacity:1}85%{transform:scale(.6) rotate(90deg);opacity:.8}}
+@keyframes logoBeat{0%{transform:scale(1.035,.97)}15%{transform:scale(.985,1.02) translateY(-1%)}40%,100%{transform:scale(1)}}
+#menu{position:absolute;left:58%;top:24%;width:33%;display:flex;flex-direction:column;gap:2cqw;align-items:stretch}
+#menu .pill{justify-content:flex-start;padding-left:3.2cqw}
+#menu .pill.big{font-size:3.3cqw}
+#menu .pill:nth-child(1){transform:rotate(-2deg)} #menu .pill:nth-child(2){transform:rotate(1deg);margin:0 1.5cqw} #menu .pill:nth-child(3){transform:rotate(-1deg);margin:0 1.5cqw}
+#menu .pill{animation:softPulse 1.8s ease-in-out infinite alternate} #menu .pill:nth-child(2){animation-delay:-.6s} #menu .pill:nth-child(3){animation-delay:-1.2s}
+@keyframes breathe{from{scale:1}to{scale:1.035}}
+#titleFloor{position:absolute;left:0;right:0;bottom:0;height:17%;filter:drop-shadow(0 -.5cqw .8cqw rgba(30,15,5,.35));pointer-events:none}
+#titleFloor .fEdge,#titleFloor .fTop{position:absolute;inset:0;background:url(assets/tex/kraft.jpg) 0 0/26cqw}
+#titleFloor .fEdge{background-color:#9a7246;background-blend-mode:multiply;top:-1.1cqw}
+#titleMascots .mascot{bottom:auto;top:auto}
+.mascot{position:absolute;transform-origin:50% 100%;pointer-events:auto;cursor:pointer;will-change:transform}
+.mascot img{display:block;width:100%;filter:drop-shadow(0 .5cqw .5cqw rgba(0,0,0,.35))}
+#credit{position:absolute;left:50%;bottom:2.2%;transform:translateX(-50%);font-size:1cqw;font-weight:800;color:var(--ink2);opacity:.8;z-index:4}
+
+/* =====================================================================
+   놀이 방법
+   ===================================================================== */
+#sGuide .banner{left:50%;top:12%;transform:translateX(-50%) rotate(-1.5deg)}
+.gcards{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);display:flex;gap:2.6cqw}
+.gcard{position:relative;width:25cqw;height:29cqw;opacity:0;transform:translateY(4cqw) rotate(var(--r))}
+.gcard.in{animation:cardIn .55s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes cardIn{to{opacity:1;transform:translateY(0) rotate(var(--r))}}
+.gcard .panel{inset:0}
+.gcard .num{position:absolute;left:-1.2cqw;top:-1.4cqw;width:5cqw;height:5cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:2.8cqw;color:var(--white);
+  border:.4cqw solid var(--white);box-shadow:0 .4cqw 0 var(--cd),0 .7cqw 1cqw rgba(0,0,0,.3);background:var(--c);text-shadow:0 .2cqw 0 var(--cd);z-index:3}
+.gcard .art{position:absolute;left:5%;right:5%;top:5%;height:58%;border-radius:1.1cqw;overflow:hidden;background:radial-gradient(rgba(255,250,240,.45) 26%,transparent 29%) 0 0/.9cqw .9cqw,var(--cl)}
+.gcard .txt{position:absolute;left:7%;right:7%;bottom:6%;top:66%;text-align:center}
+.gcard h4{font-size:2cqw;font-weight:900;margin-bottom:.5cqw}
+.gcard p{font-size:1.2cqw;font-weight:700;line-height:1.5;color:var(--ink2)}
+.gart-parts img{position:absolute;width:9cqw;filter:var(--sh)}
+.hand{position:absolute;width:3.6cqw;height:3.6cqw;filter:var(--sh)}
+.gpad{position:absolute;width:12cqw;height:3.4cqw;border-radius:50%;border:.3cqw solid var(--white)}
+@keyframes dragGo{0%,15%{transform:translate(0,0)}55%,75%{transform:translate(8.5cqw,-6.4cqw)}100%{transform:translate(0,0)}}
+@keyframes dragToy{0%,15%{transform:translate(0,0) rotate(0)}35%{transform:translate(4cqw,-6cqw) rotate(10deg) scale(.95,1.1)}55%{transform:translate(8.5cqw,-7.6cqw) rotate(0) scale(1.1,.85)}62%,80%{transform:translate(8.5cqw,-7.6cqw) scale(1)}100%{transform:translate(0,0)}}
+.fivepads i{position:absolute;width:6.6cqw;height:2cqw;border-radius:50%;border:.25cqw solid var(--white);background:var(--news-l)}
+#btnGo{position:absolute;right:4%;bottom:6%}
+#btnBack{left:2%;bottom:6%}
+
+/* =====================================================================
+   멤버 만들기 (조립)
+   ===================================================================== */
+#bench{transform:translateY(105%);transition:transform .55s cubic-bezier(.6,-0.25,.35,1.2);pointer-events:none}
+#bench.open{transform:translateY(0);pointer-events:auto}
+#bench .spotC{position:absolute;left:46%;top:0;width:34%;height:84%;background:linear-gradient(rgba(255,236,190,.42),rgba(255,236,190,.05));clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);pointer-events:none}
+#benchTitle{left:2.4%;top:4%;transform:rotate(-2deg);font-size:2.7cqw}
+#benchTitle .tape{left:-1.5cqw;top:-1cqw;transform:rotate(-30deg)}
+.tabs{position:absolute;left:2.4%;top:20%;width:24%;display:flex;flex-direction:column;gap:1.7cqw}
+.tab{--c:var(--cream);--cd:var(--kraft-d);position:relative;display:flex;align-items:center;gap:1.4cqw;height:8.6cqw;padding:0 1.6cqw;border-radius:2.4cqw;font-weight:900;font-size:2.2cqw;color:var(--ink);
+  background:radial-gradient(rgba(255,250,240,.35) 26%,transparent 29%) 0 0/.8cqw .8cqw,var(--c);border:.4cqw solid var(--white);box-shadow:0 .45cqw 0 var(--cd),0 .8cqw 1.2cqw rgba(0,0,0,.25);transition:transform .2s}
+.tab small{display:block;font-size:1.05cqw;font-weight:700;color:var(--ink2);opacity:.8}
+.tab .ico{width:6.4cqw;height:6.4cqw;border-radius:50%;background:rgba(255,250,240,.7);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tab .ico svg{width:92%;height:92%;overflow:visible}
+.tab.on{transform:translateX(1.6cqw) scale(1.04)}
+.tab[data-k="body"].on{--c:var(--tomato-l);--cd:var(--tomato-d)} .tab[data-k="arms"].on{--c:var(--teal-l);--cd:var(--teal-d)} .tab[data-k="legs"].on{--c:var(--mustard-l);--cd:var(--mustard-d)}
+.pedestal{position:absolute;left:41%;bottom:24%;width:42%;aspect-ratio:4/1.15;filter:var(--sh)}
+.pedestal svg{width:100%;height:100%;overflow:visible}
+#previewToy{position:absolute;left:62%;bottom:31.5%;width:34%;aspect-ratio:870/605;transform:translateX(-50%)}
+#previewToy .body{position:absolute;inset:0;transform-origin:50% 98.6%}
+#previewToy svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 .6cqw .5cqw rgba(0,0,0,.3))}
+#previewName{position:absolute;left:62%;top:4%;transform:translateX(-50%);white-space:nowrap;font-weight:900;font-size:1.6cqw;padding:.5cqw 2cqw;border-radius:2cqw;background:var(--cream);border:.32cqw solid var(--white);box-shadow:0 .35cqw 0 var(--kraft-d),0 .6cqw 1cqw rgba(0,0,0,.25)}
+#bench .ibtns{position:absolute;right:2.4%;top:4%;display:flex;gap:1cqw}
+#optTray{position:absolute;left:2.4%;right:17%;bottom:3%;height:19%}
+.opts{position:absolute;inset:9% 2%;display:flex;gap:1.4cqw}
+.opt{position:relative;flex:1;border-radius:1.2cqw;border:.36cqw solid var(--white);display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:.6cqw;padding:0 .8cqw;text-align:left;line-height:1.25;
+  font-weight:900;font-size:1.3cqw;color:var(--ink);box-shadow:0 .35cqw 0 rgba(0,0,0,.12);transition:transform .15s}
+.opt svg{flex:none;width:52%;height:96%;overflow:visible;filter:var(--sh)}
+.opt .ot{display:flex;flex-direction:column}
+.opt small{font-size:.95cqw;font-weight:700;color:var(--ink2)}
+.opt:hover{transform:translateY(-.4cqw)}
+.opt.sel{transform:translateY(-.6cqw) scale(1.04);box-shadow:0 0 0 .3cqw var(--ink2),0 .5cqw 0 rgba(0,0,0,.15)}
+.opt.sel::after{content:"✓";position:absolute;right:-.9cqw;top:-.9cqw;width:2.4cqw;height:2.4cqw;border-radius:50%;background:var(--tomato);color:var(--white);border:.26cqw solid var(--white);
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3cqw;box-shadow:0 .2cqw .4cqw rgba(0,0,0,.3)}
+#btnDone{position:absolute;right:2.4%;bottom:3%;width:13cqw;height:13cqw;border-radius:50%;font-size:2.8cqw;padding:0}
+#btnDelete{position:absolute;right:16%;bottom:24%}
+
+/* =====================================================================
+   숨은 조합 발견 — 종이 현수막이 줄에 매달려 내려옴
+   ===================================================================== */
+#disc{pointer-events:none;opacity:0}
+#disc .dim{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 40%,rgba(255,226,170,.35),rgba(15,25,24,.55))}
+#disc .rig{position:absolute;left:50%;top:0;width:52cqw;height:30cqw;margin-left:-26cqw;transform-origin:50% 0}
+#disc .rig .str{position:absolute;top:0;width:.22cqw;height:8cqw;background:var(--kraft-l)}
+#disc .flagB{position:absolute;left:0;right:0;top:7.5cqw;height:20cqw;filter:drop-shadow(0 .8cqw 1cqw rgba(20,10,4,.45))}
+#disc .flagB svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#disc .emText{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:5.4cqw;letter-spacing:-.02em}
+#disc .emSub{position:absolute;left:0;right:0;top:63%;text-align:center;font-weight:900;font-size:1.6cqw;color:var(--ink)}
+#disc .badge{position:absolute;right:-3cqw;top:5cqw;width:10cqw;height:10cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;
+  font-weight:900;font-size:1.45cqw;color:var(--white);background:radial-gradient(rgba(255,250,240,.3) 26%,transparent 29%) 0 0/.8cqw .8cqw,var(--mustard);border:.42cqw solid var(--white);
+  box-shadow:0 .45cqw 0 var(--mustard-d),0 .9cqw 1.2cqw rgba(0,0,0,.35);text-shadow:0 .18cqw 0 var(--mustard-d);transform:scale(0) rotate(-20deg)}
+#disc .dstar{position:absolute;top:0;transform-origin:50% 0}
+
+/* =====================================================================
+   엔딩
+   ===================================================================== */
+#sEnd .backdrop{opacity:0;transition:opacity .6s}
+#sEnd.show .backdrop{opacity:1}
+#sEnd .board{position:absolute;left:50%;top:50%;width:70cqw;height:34cqw;transform:translate(-50%,-50%) scale(0)}
+#sEnd .board.in{animation:boardIn .7s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes boardIn{to{transform:translate(-50%,-50%) scale(1)}}
+#sEnd .board .panel{inset:0}
+#sEnd .banner{left:50%;top:-3.2cqw;transform:translateX(-50%) rotate(-1.5deg);white-space:nowrap}
+#sEnd .floor{position:absolute;left:5%;right:5%;bottom:13%;height:9%;filter:var(--sh)}
+#sEnd .floor svg{width:100%;height:100%}
+#sEnd .lineup{position:absolute;left:3%;right:3%;top:16%;height:63%;display:flex;justify-content:center;align-items:flex-end}
+#sEnd .lu{position:relative;width:24%;aspect-ratio:870/605;margin:0 -3.4%}
+#sEnd .lu .body{position:absolute;inset:0;transform-origin:50% 98.6%}
+#sEnd .lu svg{width:100%;height:100%;overflow:visible}
+#sEnd .seal{position:absolute;right:-2.4cqw;top:-2.4cqw;width:10.5cqw;height:10.5cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1;font-weight:900;font-size:1.7cqw;color:var(--white);
+  background:radial-gradient(rgba(255,250,240,.3) 26%,transparent 29%) 0 0/.8cqw .8cqw,var(--teal);border:.42cqw solid var(--white);box-shadow:0 .45cqw 0 var(--teal-d),0 .9cqw 1.2cqw rgba(0,0,0,.35);
+  text-shadow:0 .18cqw 0 var(--teal-d);transform:scale(0) rotate(-15deg)}
+#sEnd .seal.in{animation:sealIn .4s cubic-bezier(.3,1.8,.5,1) forwards}
+@keyframes sealIn{to{transform:scale(1) rotate(-10deg)}}
+#sEnd .names{position:absolute;left:0;right:0;bottom:3.5%;text-align:center;font-weight:800;font-size:1.05cqw;color:var(--ink2)}
+#sEnd .ebtns{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);display:flex;gap:2cqw;opacity:0;transition:opacity .4s}
+#sEnd .ebtns.in{opacity:1}
+
+/* =====================================================================
+   도감
+   ===================================================================== */
+#book{background:rgba(15,25,24,.6);opacity:0;pointer-events:none;transition:opacity .25s}
+#book.open{opacity:1;pointer-events:auto}
+#book .panel{left:5%;right:5%;top:9%;bottom:5%;transform:scale(.9);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#book.open .panel{transform:scale(1)}
+#book .banner{left:3%;top:-3cqw;transform:rotate(-2deg);font-size:2.6cqw;background-color:var(--teal);--x:0}
+#book .banner{background:linear-gradient(rgba(255,255,255,.25),transparent 60%),radial-gradient(rgba(255,250,240,.3) 26%,transparent 29%) 0 0/.8cqw .8cqw,var(--teal);box-shadow:0 .5cqw 0 var(--teal-d),0 1cqw 1.4cqw rgba(35,18,6,.35);text-shadow:0 .22cqw 0 var(--teal-d),.14cqw 0 0 var(--teal-d),-.14cqw 0 0 var(--teal-d),0 -.14cqw 0 var(--teal-d)}
+#book .cnt{position:absolute;left:25%;top:2.4%;font-weight:900;font-size:1.5cqw;background:var(--mustard-l);border:.3cqw solid var(--white);padding:.3cqw 1.3cqw;border-radius:2cqw}
+#book .close{position:absolute;right:-1.5cqw;top:-1.5cqw}
+#book .bgrid{position:absolute;left:3%;right:3%;top:13%;bottom:21%;display:grid;grid-template-columns:auto repeat(16,1fr);grid-template-rows:repeat(4,1fr);gap:.35cqw .25cqw;align-items:center}
+#book .rh{font-weight:900;font-size:1.2cqw;padding-right:.7cqw;white-space:nowrap}
+#book .cell{position:relative;height:100%;border-radius:.7cqw;background:rgba(196,154,106,.18)}
+#book .cell svg{position:absolute;inset:-6% -30%;width:160%;height:112%;overflow:visible}
+#book .cell.no svg{filter:brightness(0);opacity:.16}
+#book .cell.yes{background:var(--mustard-l)}
+#book .combos{position:absolute;left:3%;right:3%;bottom:4%;height:13%;display:flex;gap:1.2cqw}
+#book .cb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:1.2cqw;border:.26cqw dashed rgba(154,114,70,.6);border-radius:1.2cqw;color:rgba(74,58,48,.5);text-align:center;line-height:1.3}
+#book .cb.yes{border:.32cqw solid var(--white);color:var(--white);background:var(--tomato);box-shadow:0 .35cqw 0 var(--tomato-d);text-shadow:0 .15cqw 0 var(--tomato-d)}
+
+/* =====================================================================
+   로딩
+   ===================================================================== */
+#loading{transition:opacity .5s}
+#loadWord{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:flex;gap:.3cqw;font-size:6.4cqw}
+#loadWord span{display:inline-block;animation:hop calc(var(--beat)*2) cubic-bezier(.3,0,.3,1) infinite}
+@keyframes hop{0%{transform:translateY(0) scale(1.1,.9)}14%{transform:translateY(-.25em) scale(.94,1.08)}36%{transform:translateY(0) scale(1.05,.95)}50%,100%{transform:none}}
+#loadStage{position:absolute;left:50%;top:44%;width:26cqw;transform:translateX(-50%)}
+#loadStage .pedestal{position:absolute;left:0;right:0;bottom:-3cqw;width:auto}
+#loadChar{position:relative;width:15cqw;margin:0 auto;transform-origin:50% 100%;animation:loadBob var(--beat) ease-in-out infinite alternate}
+#loadChar img{width:100%;display:block;filter:drop-shadow(0 .6cqw .5cqw rgba(0,0,0,.35))}
+@keyframes loadBob{0%{transform:scale(1.06,.94)}100%{transform:translateY(-8%) scale(.97,1.04) rotate(3deg)}}
+#loadBar{position:absolute;left:50%;top:84%;width:42cqw;height:2.8cqw;transform:translateX(-50%);background:var(--news-l);border:.4cqw solid var(--white);border-radius:2cqw;overflow:hidden;box-shadow:0 .5cqw 1cqw rgba(0,0,0,.3)}
+#loadBar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2cqw;transition:width .2s;background:linear-gradient(rgba(255,255,255,.35),transparent 60%),radial-gradient(rgba(255,250,240,.35) 26%,transparent 29%) 0 0/.8cqw .8cqw,var(--mustard)}
+
+
+/* =====================================================================
+   쓰레기장 — 흑백으로 숨어 있는 멤버 찾기
+   ===================================================================== */
+#sJunk{overflow:hidden;background:#0d1716}
+#sJunk .nightBg{position:absolute;inset:-3%;background:url(assets/bg/stage_dim.jpg) 50% 30%/cover;filter:brightness(.42) saturate(.35) contrast(1.05);transform-origin:50% 60%;animation:junkDrift 16s ease-in-out infinite alternate}
+@keyframes junkDrift{from{transform:scale(1.04) translateX(-1%)}to{transform:scale(1.08) translateX(1%)}}
+#sJunk .fog{position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 30%,rgba(120,150,150,.18),transparent 70%),linear-gradient(rgba(10,22,22,.2),rgba(10,18,18,.65));pointer-events:none}
+#sJunk .moon{position:absolute;right:9%;top:8%;width:7cqw;height:7cqw;border-radius:50%;background:radial-gradient(circle at 40% 38%,#e9e4d4,#b9b4a5);box-shadow:0 0 4cqw rgba(220,220,200,.25);opacity:.75}
+.pile{position:absolute;left:-2%;right:-2%;pointer-events:none}
+.pile svg{width:100%;height:100%;display:block;overflow:visible}
+.hide{position:absolute;transform-origin:50% 100%;cursor:pointer}
+.hide .ch{position:relative;width:100%;transform-origin:50% 100%;animation:peek 3.2s ease-in-out infinite}
+.hide img{display:block;width:100%;filter:grayscale(1) brightness(.92) contrast(1.05) drop-shadow(0 0 .6cqw rgba(255,250,235,.55));transition:filter .3s}
+.hide:hover img{filter:grayscale(.2) brightness(1.05) drop-shadow(0 0 1.2cqw rgba(255,240,190,.9))}
+.hide:hover .ch{animation-play-state:paused;transform:translateY(-8%) scale(1.06)}
+@keyframes peek{0%,100%{transform:translateY(6%) rotate(-2deg)}50%{transform:translateY(-4%) rotate(2deg)}}
+.hide .ping{position:absolute;left:50%;top:-2%;width:3.6cqw;height:3.6cqw;margin-left:-1.8cqw;border-radius:50%;background:var(--mustard);border:.3cqw solid var(--white);color:var(--white);
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:2cqw;box-shadow:0 .3cqw 0 var(--mustard-d),0 0 1.4cqw rgba(255,220,140,.8);animation:pingB 1s ease-in-out infinite alternate}
+@keyframes pingB{from{transform:translateY(0) scale(1)}to{transform:translateY(-30%) scale(1.08)}}
+.hide.found img{filter:none drop-shadow(0 .4cqw .4cqw rgba(0,0,0,.4))}
+.hide.found .ping{background:var(--teal);box-shadow:0 .3cqw 0 var(--teal-d);animation:none}
+.hide.found{cursor:default}
+#junkTitle{position:absolute;left:50%;top:5%;transform:translateX(-50%) rotate(-1.5deg);white-space:nowrap;font-size:2.8cqw}
+#junkCnt{position:absolute;left:50%;top:17%;transform:translateX(-50%);display:flex;gap:1cqw}
+#junkCnt i{width:5.6cqw;height:5.6cqw;border-radius:50%;background:rgba(244,234,212,.18) center/80% no-repeat;border:.3cqw dashed rgba(244,234,212,.55)}
+#junkCnt i.on{background-color:var(--cream);border:.32cqw solid var(--white);box-shadow:0 .3cqw 0 var(--kraft-d)}
+#junkHint{position:absolute;left:50%;top:28%;transform:translateX(-50%);font-weight:800;font-size:1.3cqw;color:rgba(244,234,212,.75)}
+#heroLayer{opacity:0;pointer-events:none;background:#000}
+#heroLayer.show{pointer-events:auto}
+#heroLayer iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden}#heroLayer iframe.on{visibility:visible}
+#heroNext{position:absolute;right:4%;bottom:6%}
+#debug{position:absolute;left:1.6%;bottom:22%;font:1.1cqw/1.4 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.55);padding:.4cqw .8cqw;border-radius:.6cqw;display:none;z-index:40}
+.lite .beam{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <clipPath id="cpArmL" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="254" height="512"/></clipPath>
+    <clipPath id="cpArmR" clipPathUnits="userSpaceOnUse"><rect x="254" y="0" width="258" height="512"/></clipPath>
+    <clipPath id="cpLegL" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="250" height="512"/></clipPath>
+    <clipPath id="cpLegR" clipPathUnits="userSpaceOnUse"><rect x="250" y="0" width="262" height="512"/></clipPath>
+    <symbol id="iHome" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v9h12v-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="iBack" viewBox="0 0 24 24"><path d="M20 12H5M11 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="iFull" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="iSound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5c1.5 1.8 1.5 5.2 0 7M18.6 6c2.8 3.3 2.8 8.7 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="iMute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="iBook" viewBox="0 0 24 24"><path d="M4 5c3-1.5 5.5-1 8 1 2.5-2 5-2.5 8-1v14c-3-1.5-5.5-1-8 1-2.5-2-5-2.5-8-1z M12 6v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></symbol>
+    <symbol id="iStar" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#f3d38f" stroke="#fffaf0" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="iQ" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.8 2.6c-.8.3-1.1.9-1.1 1.7v.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="iDice" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="8.5" cy="8.5" r="1.7" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="iX" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></symbol>
+    <symbol id="iHand" viewBox="0 0 24 24"><path d="M9 11V4.5a1.6 1.6 0 0 1 3.2 0V10m0-1.5a1.6 1.6 0 0 1 3.2 0V11m0-1a1.6 1.6 0 0 1 3.2 0v4.5c0 4-2.5 6.5-6 6.5-2.8 0-4.4-1.4-5.8-3.6L4.6 14.2a1.6 1.6 0 0 1 2.6-1.8L9 14.5" fill="#fffaf0" stroke="#4a3a30" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div id="game">
+  <!-- ============ 무대 ============ -->
+  <div id="stage" class="layer">
+    <div id="stageInner">
+      <img class="bgimg" id="bgDim" src="assets/bg/stage_dim.jpg" data-layer="bg" alt="">
+      <img class="bgimg" id="bgColor" src="assets/bg/stage.jpg" data-layer="bg" alt="">
+      <div id="tint" data-layer="fx"></div>
+      <div id="beams" class="layer" data-layer="fx" style="pointer-events:none"></div>
+      <div id="lampGlow" class="layer" data-layer="fx" style="pointer-events:none"></div>
+      <div id="pads" class="layer" data-layer="bg" style="pointer-events:none"></div>
+      <div id="bunting" data-layer="fx"></div>
+    </div>
+    <div id="toys" class="layer" data-layer="char" style="pointer-events:none"></div>
+    <div id="tray" class="panel" data-layer="ui"></div>
+    <div id="trayToys" class="layer" data-layer="char" style="pointer-events:none"></div>
+    <div id="stageUI" class="layer" data-layer="ui" style="pointer-events:none">
+      <div id="meter"><div class="lab">무대 0 / 5</div><div class="bar"><i></i><b style="left:20%"></b><b style="left:40%"></b><b style="left:60%"></b><b style="left:80%"></b></div></div>
+      <div id="hint">아래 + 를 눌러 첫 멤버를 만들어 보세요</div>
+      <div id="hud" style="pointer-events:auto">
+        <button class="ibtn mustard" id="btnBook" title="밴드 도감"><svg><use href="#iBook"/></svg></button>
+        <button class="ibtn teal" id="btnMute" title="소리" style="display:none"><svg><use href="#iSound"/></svg></button>
+        <button class="ibtn tomato" id="btnFull" title="전체화면"><svg><use href="#iFull"/></svg></button>
+      </div>
+      <button class="tag" id="btnHome" style="pointer-events:auto"><svg><use href="#iBack"/></svg>처음으로</button>
+      <button class="pill tomato" id="endBtn" style="pointer-events:auto"><svg><use href="#iStar"/></svg>공연 마치기</button>
+    </div>
+  </div>
+
+  <!-- ============ 멤버 만들기 ============ -->
+  <div id="bench" class="layer">
+    <div class="backdrop" data-layer="bg"></div>
+    <div class="spotC" data-layer="fx"></div>
+    <div class="hangs" id="benchHangs" data-layer="bg"></div>
+    <div class="pedestal" id="benchPed" data-layer="bg"></div>
+    <div id="previewToy" data-layer="char"><div class="body"></div></div>
+    <div data-layer="ui">
+      <div class="banner" id="benchTitle"><span class="tape"></span>멤버 만들기</div>
+      <div class="tabs" id="tabs"></div>
+      <div id="previewName"></div>
+      <div class="ibtns"><button class="ibtn mustard" id="btnRandom" title="랜덤"><svg><use href="#iDice"/></svg></button><button class="ibtn" id="btnCancel" title="닫기"><svg><use href="#iX"/></svg></button></div>
+      <button class="pill cream small" id="btnDelete">멤버 분해하기</button>
+      <div class="panel" id="optTray"><div class="opts" id="opts"></div></div>
+      <button class="pill teal" id="btnDone">완성!</button>
+    </div>
+  </div>
+
+  <canvas id="fx" data-layer="fx"></canvas>
+
+  <!-- ============ 숨은 조합 발견 ============ -->
+  <div id="disc" class="layer" data-layer="fx">
+    <div class="dim"></div>
+    <div class="rig"><i class="str" style="left:14%"></i><i class="str" style="right:14%"></i>
+      <div class="flagB"><svg viewBox="0 0 520 200" preserveAspectRatio="none"></svg><div class="emText otext"></div><div class="emSub"></div></div>
+      <div class="badge">도감에<br>기록!</div>
+    </div>
+  </div>
+
+  <!-- ============ 무대 커튼 ============ -->
+  <div id="curtains" class="layer curtPair" data-layer="bg"><div class="cHalf L"></div><div class="cHalf R"></div><div class="val"></div></div>
+
+  <!-- ============ 타이틀 ============ -->
+  <div id="sTitle" class="layer">
+    <div class="backdrop" data-layer="bg"></div>
+    <div class="hangs" id="titleHangs" data-layer="bg"></div>
+    <div class="sideCurt l" data-layer="bg"></div><div class="sideCurt r" data-layer="bg"></div>
+    <div class="valance" data-layer="bg"></div>
+    <div id="titleFloor" data-layer="bg"><div class="fEdge"></div><div class="fTop"></div></div>
+    <div id="titleMascots" class="layer" data-layer="char" style="pointer-events:none"></div>
+    <div data-layer="ui">
+      <div id="logo"></div>
+      <div id="menu">
+        <button class="pill tomato big" id="btnStart"><svg><use href="#iStar"/></svg>공연 시작</button>
+        <button class="pill teal" id="btnHow"><svg><use href="#iQ"/></svg>놀이 방법</button>
+        <button class="pill mustard" id="btnBook2"><svg><use href="#iBook"/></svg>밴드 도감</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 놀이 방법 ============ -->
+  <div id="sGuide" class="layer hidden">
+    <div class="backdrop" data-layer="bg"></div>
+    <div class="hangs" id="guideHangs" data-layer="bg"></div>
+    <div class="valance" data-layer="bg"></div>
+    <div data-layer="ui">
+      <div class="banner"><span class="tape" style="left:-1.6cqw;top:-1cqw;transform:rotate(-28deg)"></span>놀이 방법</div>
+      <div class="gcards">
+        <div class="gcard" style="--r:-2deg;--c:var(--tomato);--cd:var(--tomato-d);--cl:var(--tomato-l)"><div class="panel"></div><div class="num">1</div><div class="art gart-parts" id="g1"></div>
+          <div class="txt"><h4>멤버 만들기</h4><p>몸통 · 팔 · 다리를 골라<br>나만의 멤버를 조립해요</p></div></div>
+        <div class="gcard" style="--r:1.5deg;--c:var(--teal);--cd:var(--teal-d);--cl:var(--teal-l)"><div class="panel"></div><div class="num">2</div><div class="art" id="g2"></div>
+          <div class="txt"><h4>무대에 올리기</h4><p>멤버를 끌어 회색 자리에 놓으면<br>다음 마디부터 연주해요</p></div></div>
+        <div class="gcard" style="--r:-1deg;--c:var(--mustard);--cd:var(--mustard-d);--cl:var(--mustard-l)"><div class="panel"></div><div class="num">3</div><div class="art fivepads" id="g3"></div>
+          <div class="txt"><h4>다섯 자리 채우기</h4><p>모두 채우면 무대에 불이 켜지고<br>숨은 조합도 찾을 수 있어요</p></div></div>
+      </div>
+      <button class="tag" id="btnBack"><svg><use href="#iBack"/></svg>처음으로</button>
+      <button class="pill tomato big" id="btnGo"><svg><use href="#iStar"/></svg>시작!</button>
+    </div>
+  </div>
+
+  <!-- ============ 쓰레기장: 멤버 찾기 ============ -->
+  <div id="sJunk" class="layer hidden">
+    <div class="nightBg" data-layer="bg"></div><div class="moon" data-layer="bg"></div><div class="fog" data-layer="fx"></div>
+    <div id="junkScene" class="layer" data-layer="char"></div>
+    <div data-layer="ui">
+      <div class="banner" id="junkTitle"><span class="tape" style="left:-1.6cqw;top:-1cqw;transform:rotate(-28deg)"></span>밴드를 위한 부품을 찾아주세요!</div>
+      <div id="junkCnt"></div>
+      <div id="junkHint">쓰레기 더미 틈에 숨어 있는 친구를 눌러 보세요</div>
+    </div>
+  </div>
+  <div id="heroLayer" class="layer"><button class="pill tomato" id="heroNext">계속 찾기 ▶</button></div>
+
+  <!-- ============ 엔딩 ============ -->
+  <div id="sEnd" class="layer hidden">
+    <div class="backdrop" data-layer="bg"></div>
+    <div class="hangs" id="endHangs" data-layer="bg"></div>
+    <div class="valance" data-layer="bg"></div>
+    <div class="board" data-layer="ui">
+      <div class="panel"></div>
+      <div class="floor" id="endFloor"></div>
+      <div class="lineup" id="lineup" data-layer="char"></div>
+      <div class="banner">오늘의 밴드</div>
+      <div class="seal" id="seal">공연<br>완료!</div>
+      <div class="names" id="endNames"></div>
+    </div>
+    <div class="ebtns" data-layer="ui"><button class="pill tomato big" id="btnAgain">다시 공연하기</button><button class="pill cream big" id="btnToTitle">처음으로</button></div>
+  </div>
+
+  <!-- ============ 도감 ============ -->
+  <div id="book" class="layer">
+    <div class="panel" data-layer="ui">
+      <div class="banner">밴드 도감</div>
+      <div class="cnt" id="bookCnt">0 / 64</div>
+      <button class="ibtn tomato close" id="btnBookClose"><svg><use href="#iX"/></svg></button>
+      <div class="bgrid" id="bgrid"></div>
+      <div class="combos" id="bcombos"></div>
+    </div>
+  </div>
+
+  <!-- ============ 화면 전환 / 로딩 ============ -->
+  <div id="trans" class="layer"><i class="tw" style="background:#e2a93b"></i><i class="tw" style="background:#6cc5c1"></i><i class="tw" style="background:#f4ead4"></i><i class="tw tdot" style="background-color:#e4572e"></i>
+    <div id="tIcons"><svg class="ti" style="left:50%;top:50%;width:14cqw"><use href="#iStar"/></svg><svg class="ti" style="left:36%;top:38%;width:5cqw"><use href="#iStar"/></svg><svg class="ti" style="left:63%;top:62%;width:6cqw"><use href="#iStar"/></svg><svg class="ti" style="left:61%;top:33%;width:4cqw"><use href="#iStar"/></svg><svg class="ti" style="left:39%;top:66%;width:3.5cqw"><use href="#iStar"/></svg></div></div>
+  <div id="loading" class="layer" data-layer="bg">
+    <div class="backdrop"></div>
+    <div class="hangs" id="loadHangs"></div>
+    <div class="valance"></div>
+    <div id="loadWord" class="otext" data-layer="ui"></div>
+    <div id="loadStage" data-layer="char"><div class="pedestal" id="loadPed"></div><div id="loadChar"><img src="assets/chars/drum.webp" alt=""></div></div>
+    <div id="loadBar" data-layer="ui"><i></i></div>
+  </div>
+  <div id="debug"></div>
+</div>
+
+<script>
+/* =========================================================================
+   Toy-Box Band — 쓰레기장 밴드
+   장면: 로딩 → 타이틀(커튼 닫힘) → 이야기 3컷 → 놀이 방법 → 무대(커튼 열림)
+         ↔ 장난감 공방 / 숨은 조합 발견 / 도감 → 공연 마치기 → 엔딩(커튼 닫힘)
+   소리: 임시 합성음(나중에 실제 루프로 교체). 그림 움직임은 모두 박자(160BPM)에 맞춤
+   ========================================================================= */
+const BPM = 160, BEAT = 60 / BPM, STEP = BEAT / 4, BAR = BEAT * 4, LOOP_BARS = 4;
+const IDLE_MS = 60000;
+const CHORDS = [
+  { name: 'F', root: 41, tones: [65, 69, 72] }, { name: 'Dm', root: 38, tones: [62, 65, 69] },
+  { name: 'Bb', root: 46, tones: [62, 65, 70] }, { name: 'C', root: 36, tones: [60, 64, 67] },
+];
+const COL = { ink: '#231c18', cream: '#f4ead4', creamL: '#fffaf0', tomato: '#e4572e', teal: '#6cc5c1', tealD: '#2f8f8b', mustard: '#e2a93b', news: '#9a958c', newsL: '#d9d4c8', kraft: '#c49a6a', night: '#1d1b1a' };
+
+/* ---------- 파츠 ---------- */
+const BODIES = [
+  { id: 1, name: '보컬', desc: '노래', img: 'assets/parts/body-1.png', L: [118, 300], R: [368, 298], F: [[206, 446], [294, 446]] },
+  { id: 2, name: '드럼', desc: '리듬', img: 'assets/parts/body-2.png', L: [63, 248], R: [443, 248], F: [[180, 442], [331, 442]] },
+  { id: 3, name: '스트링', desc: '기타·베이스', img: 'assets/parts/body-3.png', L: [122, 302], R: [368, 300], F: [[206, 444], [294, 444]] },
+  { id: 4, name: '윈드', desc: '관악', img: 'assets/parts/body-4.png', L: [118, 300], R: [370, 300], F: [[206, 448], [294, 448]] },
+];
+const ARMS = [
+  { id: 1, name: '락', desc: '지글지글', img: 'assets/parts/arms-1.png', wave: 'sawtooth' },
+  { id: 2, name: '클래식', desc: '부드럽게', img: 'assets/parts/arms-2.png', wave: 'triangle' },
+  { id: 3, name: '일렉트로닉', desc: '전자음', img: 'assets/parts/arms-3.png', wave: 'square' },
+  { id: 4, name: '재즈', desc: '느긋하게', img: 'assets/parts/arms-4.png', wave: 'triangle' },
+];
+const LEGS = [
+  { id: 1, name: '4/4', desc: '곧게', img: 'assets/parts/legs-1.png' }, { id: 2, name: '3/4', desc: '왈츠', img: 'assets/parts/legs-2.png' },
+  { id: 3, name: '2/4', desc: '행진', img: 'assets/parts/legs-3.png' }, { id: 4, name: '6/8', desc: '스윙', img: 'assets/parts/legs-4.png' },
+];
+const ARM_S = 1.25, LEG_S = 0.52, ARM_JOINT = { L: [214, 289], R: [294, 289] }, LEG_JOINT = { L: [162.5, 115.5], R: [337.5, 115.5] };
+const BASE_Y = 616.74, VIEW = '-180 20 870 605';
+const shiftY = b => BASE_Y - ((b.F[0][1] + b.F[1][1]) / 2 + (440 - LEG_JOINT.L[1]) * LEG_S);
+const GRIDS = {
+  1: { hits: [[0, 1], [4, .6], [8, .85], [12, .6]] },
+  2: { hits: [[0, 1], [6, .7], [12, .8]] },
+  3: { hits: [[0, 1], [2, .45], [4, .75], [6, .45], [8, .9], [10, .45], [12, .75], [14, .45]] },
+  4: { hits: [[0, 1], [2, .5], [4, .8], [6, .5], [8, .9], [10, .5], [12, .8], [14, .5]], swing: true },
+};
+const hitStep = (g, s) => s + (g.swing && s % 4 === 2 ? 0.45 : 0);
+
+/* ---------- 무대 배경 그림 위 좌표 (stage.jpg 1376×768 기준 픽셀) ---------- */
+const BGW = 1376, BGH = 768;
+const PADS = [   // 가운데 별 무대 → 금색 레코드 2 → 청록 과녁 2
+  { x: 688, y: 392, rx: 125, ry: 30, s: 0.8, col: COL.tomato, lamp: [690, 112] },
+  { x: 478, y: 480, rx: 95, ry: 31, s: 0.9, col: COL.mustard, lamp: [468, 120] },
+  { x: 902, y: 480, rx: 95, ry: 31, s: 0.9, col: COL.mustard, lamp: [900, 120] },
+  { x: 312, y: 566, rx: 112, ry: 36, s: 1, col: COL.teal, lamp: [265, 120] },
+  { x: 1064, y: 566, rx: 112, ry: 36, s: 1, col: COL.teal, lamp: [1118, 120] },
+];
+const bx = x => ((x / BGW) * 1.0078 - 0.0039) * 100;   // 그림 x → 화면 %
+const by = y => y / BGH * 100;
+const TOY_W = 21;           // 맨 앞 자리 장난감 폭(화면 %)
+const SLOTS = 8, slotX = i => 8.5 + i * 11.86, TRAY_TOP = 82;
+
+/* ================= 오디오 (임시 합성음) ================= */
+let ctx, master, busFilter, comp, uiGain, climaxGain, noiseBuf, muted = true;
+const voice = {};
+function initAudio() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+  master = ctx.createGain(); master.gain.value = muted ? 0 : 0.85;
+  busFilter = ctx.createBiquadFilter(); busFilter.type = 'lowpass'; busFilter.frequency.value = 1800; busFilter.Q.value = 0.5;
+  busFilter.connect(comp); comp.connect(master); master.connect(ctx.destination);
+  uiGain = ctx.createGain(); uiGain.gain.value = 0.5; uiGain.connect(master);
+  climaxGain = ctx.createGain(); climaxGain.gain.value = 0; climaxGain.connect(busFilter);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+}
+function ensureVoice(uid, arms) {
+  let v = voice[uid];
+  if (!v) { const g = ctx.createGain(); g.gain.value = 0; v = voice[uid] = { gain: g, nodes: [], arms: 0 }; }
+  if (v.arms === arms) return v;
+  try { v.gain.disconnect(); } catch (e) {}
+  v.nodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
+  const src = v.gain, nodes = [];
+  const echo = (time, fb, wet) => { const d = ctx.createDelay(2), f = ctx.createGain(), w = ctx.createGain(); d.delayTime.value = time; f.gain.value = fb; w.gain.value = wet; src.connect(d); d.connect(f); f.connect(d); d.connect(w); w.connect(busFilter); nodes.push(d, f, w); };
+  const chain = (...ns) => { let p = src; ns.forEach(n => { p.connect(n); p = n; nodes.push(n); }); p.connect(busFilter); };
+  const filt = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  if (arms === 1) { const sh = ctx.createWaveShaper(), c = new Float32Array(512); for (let i = 0; i < 512; i++) c[i] = Math.tanh((i / 256 - 1) * 5); sh.curve = c; const g = ctx.createGain(); g.gain.value = 0.6; chain(sh, g); }
+  else if (arms === 2) { chain(filt('lowpass', 2400)); echo(BEAT * 0.75, 0.28, 0.22); }
+  else if (arms === 3) { chain(filt('highpass', 220), filt('peaking', 1800, 1.2)); echo(BEAT / 2, 0.42, 0.35); }
+  else { chain(filt('lowpass', 3200)); echo(BEAT / 3, 0.15, 0.2); }
+  v.nodes = nodes; v.arms = arms; return v;
+}
+function dropVoice(uid) { const v = voice[uid]; if (!v) return; try { v.gain.disconnect(); } catch (e) {} v.nodes.forEach(n => { try { n.disconnect(); } catch (e) {} }); delete voice[uid]; }
+function setGain(uid, val, at) { const g = voice[uid]?.gain.gain; if (!g) return; const t = at ?? ctx.currentTime; g.cancelScheduledValues(t); if (val) g.setValueAtTime(val, t); else { g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.06); } }
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function tone(t, midi, dur, dest, { type = 'sine', vol = 0.3, attack = 0.005, release = 0.08, vibrato = 0 } = {}) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = mtof(midi);
+  if (vibrato) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.5; lg.gain.value = vibrato; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + release + 0.05); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.setValueAtTime(vol, t + Math.max(attack, dur - 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + release);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + release + 0.05);
+}
+function noise(t, dur, dest, { vol = 0.2, hp = 6000, lp = 16000 } = {}) {
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf; const h = ctx.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = hp;
+  const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp; const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(h); h.connect(l); l.connect(g); g.connect(dest); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+function kick(t, dest, vol = 0.9) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.3); }
+const waveVol = { sawtooth: 0.55, square: 0.6, triangle: 1, sine: 1 };
+function playHit(toy, idx, acc, bar, t, dur, d) {
+  const wave = ARMS[toy.arms - 1].wave, wv = waveVol[wave], ch = CHORDS[bar];
+  if (toy.body === 2) { if (acc >= 0.8) kick(t, d, 0.9 * acc); else if (acc >= 0.6) { noise(t, 0.16, d, { vol: 0.45 * acc, hp: 1200, lp: 8000 }); tone(t, 50, 0.05, d, { type: 'triangle', vol: 0.25 }); } else noise(t, 0.05, d, { vol: 0.16, hp: 7000 }); }
+  else if (toy.body === 3) { if (acc >= 0.8) tone(t, ch.root + 12, Math.min(dur * 0.85, 0.5), d, { type: wave === 'square' ? 'square' : 'triangle', vol: 0.45 * wv, release: 0.06 }); else ch.tones.forEach((m, i) => tone(t + i * 0.018, m, Math.min(dur * 0.7, 0.22), d, { type: wave, vol: 0.08 * wv * (0.6 + acc), release: 0.12 })); }
+  else if (toy.body === 1) { const m = ch.tones[(idx + bar) % 3] + (idx % 2 ? 0 : 12); tone(t, m, Math.min(dur * 0.92, 0.7), d, { type: wave, vol: 0.16 * wv * (0.6 + 0.4 * acc), attack: 0.04, release: 0.15, vibrato: 5 }); tone(t, m - 12, Math.min(dur * 0.92, 0.7), d, { type: 'sine', vol: 0.06, attack: 0.04, release: 0.15 }); }
+  else { const seq = [0, 1, 2, 1, 2, 0, 1, 2], tn = ch.tones, st = seq[(idx + bar * 3) % seq.length]; tone(t, tn[st] + 12 + (acc >= 0.8 ? 0 : (idx % 2 ? 2 : 0)), Math.min(dur * 0.85, 0.6), d, { type: wave, vol: 0.12 * wv, attack: 0.02, release: 0.08, vibrato: 3 }); }
+}
+function playClimax(bar, s, t) { if (s === 0) noise(t, bar === 0 ? 1.2 : 0.5, climaxGain, { vol: bar === 0 ? 0.35 : 0.18, hp: 4000 }); if (s % 4 === 2) tone(t, CHORDS[bar].tones[2] + 24, 0.06, climaxGain, { type: 'sine', vol: 0.06 }); }
+const SFX = {
+  tick() { tone(ctx.currentTime, 84, 0.03, uiGain, { vol: 0.35, release: 0.05 }); },
+  pick() { const t = ctx.currentTime; tone(t, 67, 0.05, uiGain, { type: 'triangle', vol: 0.4 }); tone(t + 0.05, 74, 0.05, uiGain, { type: 'triangle', vol: 0.3 }); },
+  drop() { const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.09); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g); g.connect(uiGain); o.start(t); o.stop(t + 0.2); },
+  back() { const t = ctx.currentTime; tone(t, 72, 0.05, uiGain, { type: 'triangle', vol: 0.3 }); tone(t + 0.06, 65, 0.07, uiGain, { type: 'triangle', vol: 0.3 }); },
+  done() { const t = ctx.currentTime; [72, 76, 79, 84].forEach((m, i) => tone(t + i * 0.07, m, 0.08, uiGain, { type: 'triangle', vol: 0.3, release: 0.15 })); },
+  boop() { tone(ctx.currentTime, 79, 0.04, uiGain, { type: 'square', vol: 0.12 }); },
+  whoosh() { if (ctx) noise(ctx.currentTime, 0.35, uiGain, { vol: 0.18, hp: 900, lp: 5000 }); },
+};
+const sfx = n => {};
+
+/* ================= 상태 ================= */
+let uidN = 0;
+const state = {
+  scene: 'loading', started: false,
+  toys: {}, pads: PADS.map(() => ({ toy: null, pendingAt: null, activeAt: null })),
+  loopStep: 0, nextStepTime: 0, t0: 0, level: 0, climaxOn: false, fullSince: null,
+  lastInput: Date.now(), members: new Set(), bench: null, found: new Set(), combos: new Set(),
+};
+let timer = null;
+const DRAFT = 'draft', visQueue = [];
+const onStage = () => state.pads.filter(p => p.toy && p.activeAt !== null).map(p => p.toy);
+const sounding = () => { const a = onStage().map(uid => state.toys[uid]); if (state.bench) a.push({ ...state.bench.draft, uid: DRAFT }); return a; };
+
+function scheduleStep(step, t) {
+  const bar = Math.floor(step / 16) % LOOP_BARS, s = step % 16;
+  if (s === 0) { state.pads.forEach(p => { if (p.toy && p.pendingAt !== null) { p.activeAt = t; p.pendingAt = null; setGain(p.toy, 1, t); } }); updateLevel(t); }
+  sounding().forEach(toy => {
+    const g = GRIDS[toy.legs], hits = g.hits, i = hits.findIndex(h => h[0] === s); if (i < 0) return;
+    const next = i + 1 < hits.length ? hits[i + 1][0] : hits[0][0] + 16, dur = (next - s) * STEP, off = g.swing && s % 4 === 2 ? STEP * 0.45 : 0;
+    if (voice[toy.uid]) playHit(toy, i, hits[i][1], bar, t + off, dur - off, voice[toy.uid].gain);
+    visQueue.push({ t: t + off, uid: toy.uid, body: toy.body, arms: toy.arms, acc: hits[i][1] });
+  });
+  if (state.climaxOn) playClimax(bar, s, t);
+}
+function scheduler() { while (state.nextStepTime < ctx.currentTime + 0.12) { scheduleStep(state.loopStep, state.nextStepTime); state.nextStepTime += STEP; state.loopStep = (state.loopStep + 1) % (16 * LOOP_BARS); } }
+function updateLevel(t) {
+  const n = onStage().length, lv = n === 0 ? 0 : n <= 2 ? 1 : n <= 4 ? 2 : 3;
+  busFilter.frequency.setTargetAtTime([1800, 2600, 6000, 16000][lv], t, 0.3);
+  const climax = lv === 3;
+  if (climax !== state.climaxOn) { climaxGain.gain.cancelScheduledValues(t); climaxGain.gain.setValueAtTime(climax ? 1 : 0, t); if (climax) later(t, celebrate); }
+  state.climaxOn = climax; state.level = lv;
+  if (climax && state.fullSince === null) state.fullSince = t; if (!climax) state.fullSince = null;
+  checkCombos(t);
+}
+const later = (t, fn) => setTimeout(fn, Math.max(0, (t - ctx.currentTime) * 1000));
+
+/* ================= 그림: 파츠 합성 ================= */
+const byId = (list, id) => list.find(x => x.id === id);
+function toySVG(t) {
+  const b = byId(BODIES, t.body), a = byId(ARMS, t.arms), l = byId(LEGS, t.legs), sy = shiftY(b);
+  const part = (cls, img, clip, px, py, jx, jy, S) => `<g class="${cls}" data-px="${px}" data-py="${py}"><g transform="translate(${px - jx * S} ${py - jy * S}) scale(${S})"><image href="${img}" width="512" height="512" clip-path="url(#${clip})"/></g></g>`;
+  return `<svg viewBox="${VIEW}">${part('legL', l.img, 'cpLegL', b.F[0][0], b.F[0][1] + sy, ...LEG_JOINT.L, LEG_S)}${part('legR', l.img, 'cpLegR', b.F[1][0], b.F[1][1] + sy, ...LEG_JOINT.R, LEG_S)}<g class="bodyP" data-px="256" data-py="${b.F[0][1] + sy}"><image href="${b.img}" x="0" y="${sy}" width="512" height="512"/></g>${part('armL', a.img, 'cpArmL', b.L[0], b.L[1] + sy, ...ARM_JOINT.L, ARM_S)}${part('armR', a.img, 'cpArmR', b.R[0], b.R[1] + sy, ...ARM_JOINT.R, ARM_S)}</svg>`;
+}
+const toyName = t => `${byId(BODIES, t.body).name} · ${byId(ARMS, t.arms).name} · ${byId(LEGS, t.legs).name}`;
+const comboKey = t => `${t.body}-${t.arms}-${t.legs}`;
+function partsOf(root) { const q = c => root.querySelector('.' + c); return { armL: q('armL'), armR: q('armR'), legL: q('legL'), legR: q('legR'), bodyP: q('bodyP') }; }
+
+/* ================= 공통 디자인 부품 (종이 오림 SVG) ================= */
+const $ = id => document.getElementById(id);
+const game = $('game');
+function rng(seed) { let s = seed * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+const C2 = { tomatoD: '#b83f1d', tomatoL: '#f3a68c', tealD: '#3a9893', tealL: '#b5e3e0', tealDD: '#1f5e5b', mustardD: '#b47e1c', mustardL: '#f3d38f', kraftD: '#9a7246', kraftL: '#e2c9a5', white: '#fffaf0', ink2: '#4a3a30' };
+const starD = (cx, cy, r1, r2, n = 5) => { let d = ''; for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n - Math.PI / 2, r = i % 2 ? r2 : r1; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * r).toFixed(1) + ' ' + (cy + Math.sin(a) * r).toFixed(1); } return d + 'Z'; };
+/* 둥근 별 (펠트 느낌: 본색 + 밝은 안쪽 + 흰 테두리) */
+function starSVG(size, col = COL.mustard, light = C2.mustardL) {
+  return `<svg viewBox="-55 -55 110 110" style="width:${size}cqw;height:${size}cqw"><path d="${starD(0, 3, 48, 22)}" fill="${C2.white}" stroke="${C2.white}" stroke-width="10" stroke-linejoin="round"/><path d="${starD(0, 3, 46, 21)}" fill="${col}" stroke="${col}" stroke-width="5" stroke-linejoin="round"/><path d="${starD(-4, -2, 30, 13)}" fill="${light}" opacity=".7" stroke="${light}" stroke-width="3" stroke-linejoin="round"/></svg>`;
+}
+/* 줄에 매달린 별들 */
+function hangStars(box, list) {
+  box.innerHTML = list.map(([x, len, size, d]) => `<div class="hang" style="left:${x}%;animation-delay:${d}s"><i style="height:${len}cqw"></i>${starSVG(size)}</div>`).join('');
+}
+/* 물결 모양 커튼 윗단 (두 겹) */
+function valanceSVG(n = 9) {
+  const w = 1000, h = 130, r = w / n / 2; let back = `M0 0H${w}V70`, front = `M0 0H${w}V52`;
+  for (let i = n; i > 0; i--) { const x0 = i * 2 * r, x1 = x0 - 2 * r; front += `A${r} ${r * .8} 0 0 1 ${x1} 52`; }
+  for (let i = n; i >= 0; i--) { const x0 = i * 2 * r + r, x1 = x0 - 2 * r; back += (i === n ? `L${x0} 70` : '') + `A${r} ${r * .8} 0 0 1 ${x1} 70`; }
+  front += 'Z'; back += `L0 70Z`;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COL.tomato}"/><stop offset="1" stop-color="#ef7a55"/></linearGradient></defs>
+    <path d="${back}" fill="${C2.tomatoD}"/><path d="${front}" fill="url(#vg)"/><path d="M0 8H${w}" stroke="${COL.mustard}" stroke-width="10"/></svg>`;
+}
+/* 묶어 올린 옆 커튼 */
+function sideCurtSVG() {
+  return `<svg viewBox="0 0 120 600" preserveAspectRatio="none"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="${C2.tomatoD}"/><stop offset=".35" stop-color="${COL.tomato}"/><stop offset=".55" stop-color="#ef7a55"/><stop offset=".8" stop-color="${COL.tomato}"/><stop offset="1" stop-color="${C2.tomatoD}"/></linearGradient></defs>
+    <path d="M0 0H118C100 120 70 230 64 300C70 380 96 470 110 600H0Z" fill="url(#sg)"/><path d="M30 0C34 120 40 230 42 300C40 380 36 480 30 600" stroke="${C2.tomatoD}" stroke-width="6" fill="none" opacity=".5"/>
+    <rect x="-4" y="282" width="80" height="34" rx="16" fill="${COL.mustard}" stroke="${C2.white}" stroke-width="6"/></svg>`;
+}
+/* 종이 구름 언덕 (앞뒤 두 겹) */
+function cloudsSVG(seed = 1, cols = [C2.kraftL, COL.cream]) {
+  const r = rng(seed); const layer = (y, rad, col) => { let d = `M0 300V${y}`, x = 0; while (x < 1000) { const rr = rad * (0.7 + r() * 0.6); d += `A${rr} ${rr} 0 0 1 ${x + rr * 1.6} ${y}`; x += rr * 1.6; } return `<path d="${d}V300Z" fill="${col}"/>`; };
+  return `<svg viewBox="0 0 1000 300" preserveAspectRatio="none" style="filter:drop-shadow(0 -.4cqw .6cqw rgba(40,20,5,.3))">${layer(120, 70, cols[0])}${layer(190, 60, cols[1])}</svg>`;
+}
+/* 둥근 받침대 (지그재그 띠) */
+function pedestalSVG() {
+  let tri = ''; for (let i = 0; i < 16; i++) { const x = 20 + i * 22.5; tri += `<path d="M${x} 78L${x + 11} 104L${x + 22.5} 78Z" fill="${COL.tomato}"/>`; }
+  return `<svg viewBox="0 0 400 115"><ellipse cx="200" cy="80" rx="190" ry="34" fill="${C2.kraftD}"/><rect x="10" y="48" width="380" height="34" fill="${COL.cream}"/>
+    <g clip-path="inset(0)">${tri}</g><ellipse cx="200" cy="48" rx="190" ry="34" fill="${C2.kraftL}" stroke="${C2.white}" stroke-width="5"/><ellipse cx="200" cy="46" rx="150" ry="24" fill="${COL.cream}" opacity=".6"/></svg>`;
+}
+/* 깃발 줄 */
+function buntingSVG() {
+  const cols = [COL.tomato, COL.teal, COL.mustard]; let s = `<svg viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="M-10 18Q500 70 1010 18" stroke="${C2.kraftL}" stroke-width="4" fill="none"/>`;
+  for (let i = 0; i < 20; i++) { const x = 15 + i * 50, y = 18 + 52 * (1 - Math.pow((x - 500) / 510, 2)) * 0.98; s += `<path class="flag" style="animation-delay:${-i * .13}s" d="M${x - 18} ${y}L${x + 18} ${y}L${x} ${y + 44}Z" fill="${cols[i % 3]}" stroke="${C2.white}" stroke-width="4" stroke-linejoin="round"/>`; }
+  return s + '</svg>';
+}
+
+/* 로고: 둥근 글자를 두꺼운 둥근 선으로 한 번 더 감싸 통통하게 → 진한 옆면 → 흰 스티커 테두리 → 종이 결 */
+function logoSVG() {
+  // [글자, 색, 기울기, 크기, 위아래]
+  const L1 = [['T', COL.tomato, -10, 205, 0], ['o', COL.mustard, 9, 168, 10], ['y', COL.teal, -7, 188, -6], ['-', COL.cream, 0, 160, 6], ['B', COL.tomato, 8, 212, -12], ['o', COL.teal, -9, 170, 14], ['x', COL.mustard, 11, 190, -8]];
+  const L2 = [['B', COL.teal, -9, 215, 0], ['a', COL.tomato, 10, 180, 8], ['n', COL.mustard, -8, 190, -6], ['d', COL.teal, 9, 212, -4]];
+  const dark = { [COL.tomato]: C2.tomatoD, [COL.mustard]: C2.mustardD, [COL.teal]: C2.tealD, [COL.cream]: C2.kraftD };
+  const light = { [COL.tomato]: '#f58a66', [COL.mustard]: '#f2c565', [COL.teal]: '#9adcd8', [COL.cream]: C2.white };
+  const line = (arr, x, y, mode) => `<text x="${x}" y="${y}" font-family="TBPop" font-weight="700" letter-spacing="-1">${arr.map(([c, col, r, sz, dy], i) => {
+      const f = mode === 'white' ? C2.white : mode === 'dark' ? dark[col] : mode === 'light' ? light[col] : mode === 'tex' ? 'url(#lgTex)' : mode === 'gloss' ? 'url(#lgGloss)' : col;
+      if (mode === 'gloss') return `<tspan rotate="${r}" dy="${i ? dy - arr[i - 1][4] : dy}" font-size="${sz}" fill="url(#lgGloss)" stroke="none">${c}</tspan>`;
+      if (mode === 'dot') return `<tspan rotate="${r}" dy="${i ? dy - arr[i - 1][4] : dy}" font-size="${sz}" fill="url(#lgDots)" stroke="url(#lgDots)" stroke-width="14" opacity=".55">${c}</tspan>`;
+      const pdy = i ? dy - arr[i - 1][4] : dy;
+      return `<tspan rotate="${r}" dy="${pdy}" font-size="${sz}" fill="${f}" stroke="${f}">${c}</tspan>`; }).join('')}</text>`;
+  const both = mode => line(L1, 30, 200, mode) + line(L2, 235, 390, mode);
+  const can = `<g transform="translate(30 255) rotate(-10)">
+      <path d="M0 30V150Q75 176 150 150V30" fill="${C2.white}" stroke="${C2.white}" stroke-width="80" stroke-linejoin="round"/><path d="M40 22Q72 -40 120 -12" stroke="${C2.white}" stroke-width="80" fill="none" stroke-linecap="round"/><ellipse cx="75" cy="30" rx="75" ry="24" fill="${C2.white}" stroke="${C2.white}" stroke-width="80"/>
+      <path d="M0 30V150Q75 176 150 150V30" fill="#d8d2c6"/>
+      <path d="M0 62Q75 88 150 62M0 96Q75 122 150 96M0 128Q75 154 150 128" stroke="#b9b2a5" stroke-width="7" fill="none"/>
+      <rect x="22" y="70" width="58" height="40" rx="6" fill="${COL.teal}" transform="rotate(-6 50 90)"/>
+      <ellipse cx="75" cy="30" rx="75" ry="24" fill="#eae5da" stroke="#b9b2a5" stroke-width="5"/>
+      <path d="M40 22Q72 -40 120 -12" stroke="${COL.mustard}" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <circle cx="56" cy="104" r="9" fill="${COL.ink}"/><circle cx="96" cy="104" r="9" fill="${COL.ink}"/><path d="M62 126Q76 138 90 126" stroke="${COL.ink}" stroke-width="6" fill="none" stroke-linecap="round"/></g>`;
+  const spark = (x, y, r, d) => `<path class="spk" style="animation-delay:${d}s" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="${C2.white}" filter="url(#lgGlow)"/>`;
+  return `<svg viewBox="0 0 900 450"><defs>
+      <pattern id="lgTex" patternUnits="userSpaceOnUse" width="260" height="260"><image href="assets/tex/paper.jpg" width="260" height="260"/></pattern>
+      <filter id="lgSh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#2a160a" flood-opacity=".35"/></filter>
+      <linearGradient id="lgGloss" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".38" stop-color="#fff" stop-opacity=".28"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <pattern id="lgDots" patternUnits="userSpaceOnUse" width="14" height="14"><circle cx="4" cy="4" r="2.2" fill="#fff" opacity=".35"/><circle cx="11" cy="11" r="2.2" fill="#fff" opacity=".35"/></pattern>
+      <filter id="lgGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g filter="url(#lgSh)"><g stroke-width="80" stroke-linejoin="round">${both('white')}</g>
+      <path d="${starD(840, 300, 62, 28)}" fill="${C2.white}" stroke="${C2.white}" stroke-width="80" stroke-linejoin="round"/>${can}</g>
+    <g stroke-width="22" stroke-linejoin="round" transform="translate(0 12)">${both('dark')}</g>
+    <g stroke-width="22" stroke-linejoin="round">${both('main')}</g>
+    <g stroke-width="4" stroke-linejoin="round" transform="translate(-4 -6)" opacity=".55" style="clip-path:inset(0 0 45% 0)">${both('light')}</g>
+    <g stroke-width="22" stroke-linejoin="round" style="mix-blend-mode:multiply" opacity=".45">${both('tex')}</g>
+    <path d="${starD(840, 306, 60, 27)}" fill="${C2.mustardD}" stroke="${C2.mustardD}" stroke-width="12" stroke-linejoin="round"/>
+    <path d="${starD(840, 298, 60, 27)}" fill="${COL.mustard}" stroke="${COL.mustard}" stroke-width="12" stroke-linejoin="round"/>
+    <path d="${starD(834, 290, 36, 16)}" fill="${C2.mustardL}" opacity=".8"/>
+    <g style="mix-blend-mode:screen">${both('gloss')}</g>
+    <g>${both('dot')}</g></svg>`;
+}
+function decorate() {
+  $('logo').innerHTML = logoSVG();
+  document.querySelectorAll('.valance').forEach(v => v.innerHTML = valanceSVG());
+  document.querySelectorAll('.curtPair .val').forEach(v => v.innerHTML = valanceSVG());
+  document.querySelectorAll('.sideCurt').forEach(v => v.innerHTML = sideCurtSVG());
+  hangStars($('titleHangs'), [[16, 11, 4.2, 0], [29, 6, 3.4, -.4], [72, 8, 3.8, -.8], [85, 13, 3.2, -1.1]]);
+  hangStars($('guideHangs'), [[9, 9, 3.6, 0], [22, 5, 3, -.5], [80, 6, 3.4, -.7], [92, 11, 3, -1]]);
+  hangStars($('endHangs'), [[8, 10, 3.8, 0], [20, 6, 3, -.5], [80, 7, 3.4, -.7], [91, 12, 3, -1]]);
+  hangStars($('loadHangs'), [[24, 9, 4, 0], [38, 5, 3, -.6], [64, 7, 3.6, -.3], [78, 12, 3.2, -1]]);
+  hangStars($('benchHangs'), [[46, 6, 3, -.2], [86, 10, 3.6, -.8], [95, 5, 2.8, -.4]]);
+  { const R = rng(8); let pts = []; for (let x = 0; x <= 100; x += 2.5) pts.push(`${x}% ${(9 + Math.sin(x * .19) * 5 + (R() - .5) * 4).toFixed(1)}%`); const poly = `polygon(${pts.join(',')},100% 100%,0 100%)`; document.querySelectorAll('#titleFloor .fEdge,#titleFloor .fTop').forEach(e => e.style.clipPath = poly); }
+  ['benchPed', 'loadPed'].forEach(id => $(id).innerHTML = pedestalSVG());
+  $('endFloor').innerHTML = `<svg viewBox="0 0 1000 60" preserveAspectRatio="none"><path d="M0 20Q500 -6 1000 20V60H0Z" fill="${C2.kraftL}"/><path d="M0 20Q500 -6 1000 20" stroke="${C2.white}" stroke-width="5" fill="none"/></svg>`;
+  $('bunting').innerHTML = buntingSVG();
+  $('loadWord').innerHTML = [...'LOADING'].map((c, i) => `<span style="animation-delay:${i * .07}s;color:${[COL.tomato, COL.mustard, COL.teal][i % 3]}">${c}</span>`).join('');
+}
+decorate();
+
+/* ================= 무대 만들기 ================= */
+const stage = $('stage'), stageInner = $('stageInner'), toysLayer = $('toys'), trayToys = $('trayToys');
+const coverEls = [], beamEls = [], lampEls = [], glowEls = [], slotEls = [], toyEls = {};
+const SLOT_TINT = [C2.tomatoL, C2.tealL, C2.mustardL, C2.kraftL];
+function coverSVG(i) {
+  return `<svg viewBox="-110 -40 220 80" preserveAspectRatio="none"><ellipse cx="0" cy="7" rx="104" ry="31" fill="rgba(40,22,8,.35)"/>
+    <ellipse class="rim" cx="0" cy="0" rx="104" ry="31" fill="${COL.news}" stroke="${C2.white}" stroke-width="5"/>
+    <ellipse cx="0" cy="-3" rx="90" ry="23" fill="${COL.newsL}" opacity=".6"/>
+    <ellipse class="dash" cx="0" cy="-2" rx="58" ry="14" fill="none" stroke="${C2.white}" stroke-width="4" stroke-dasharray="11 8" stroke-linecap="round"/>
+    <text x="0" y="6" text-anchor="middle" font-size="22" font-weight="900" fill="${C2.white}" font-family="sans-serif">${i === 0 ? '★' : '+'}</text></svg>`;
+}
+function buildStage() {
+  PADS.forEach((p, i) => {
+    const w = p.rx * 2 / BGW * 100.78, h = p.ry * 2 / BGH * 100;
+    const cv = document.createElement('div'); cv.className = 'cover'; Object.assign(cv.style, { left: bx(p.x) + '%', top: by(p.y) + '%', width: w * 1.04 + '%', height: h * 1.25 + '%' });
+    cv.innerHTML = coverSVG(i); $('pads').appendChild(cv); coverEls.push(cv);
+    const gl = document.createElement('div'); gl.className = 'padGlow'; Object.assign(gl.style, { left: bx(p.x) + '%', top: by(p.y) + '%', width: w * 1.5 + '%', height: h * 3.4 + '%' }); $('pads').appendChild(gl); glowEls.push(gl);
+    const lx = bx(p.lamp[0]), ly = by(p.lamp[1]), px = bx(p.x), py = by(p.y);
+    const dxp = (px - lx) / 100 * 177.78, dyp = (py - ly), len = Math.hypot(dxp, dyp), ang = Math.atan2(-dxp, dyp) * 180 / Math.PI;
+    const bm = document.createElement('div'); bm.className = 'beam'; Object.assign(bm.style, { left: (lx - w * 0.7) + '%', top: ly + '%', width: w * 1.4 + '%', height: len + '%', transform: `rotate(${ang}deg)` });
+    $('beams').appendChild(bm); beamEls.push(bm);
+    const lg = document.createElement('div'); lg.className = 'lampG'; Object.assign(lg.style, { left: lx + '%', top: ly + '%' }); $('lampGlow').appendChild(lg); lampEls.push(lg);
+  });
+  for (let i = 0; i < SLOTS; i++) {
+    const s = document.createElement('div'); s.className = 'slot'; s.style.left = (1.2 + i * 12.35) + '%'; s.style.background = SLOT_TINT[i % 4];
+    s.innerHTML = `<button class="add"><b>+</b>만들기</button>`;
+    s.querySelector('.add').addEventListener('click', () => { sfx('tick'); openBench(i, null); });
+    $('tray').appendChild(s); slotEls.push(s);
+  }
+}
+const SLOTS_X = i => 8 + (1.2 + i * 12.35 + 5.3) * 0.84;   // 작업대 칸 가운데 (화면 %)
+const padScreen = i => ({ x: bx(PADS[i].x), y: by(PADS[i].y) });
+function renderToy(uid) {
+  const t = state.toys[uid]; let el = toyEls[uid];
+  if (!el) { el = document.createElement('div'); el.className = 'toy'; el.dataset.uid = uid; toyEls[uid] = el; }
+  el.innerHTML = `<div class="shadow"></div><div class="hit"></div><div class="body">${toySVG(t)}</div><div class="nm">${toyName(t)}</div><div class="new">NEW!</div>`;
+  el.querySelector('.hit').addEventListener('pointerdown', e => pointerDownToy(e, uid));
+  el._parts = partsOf(el);
+}
+function refreshTray() {
+  slotEls.forEach((s, i) => {
+    const owner = Object.values(state.toys).find(t => t.slot === i);
+    s.querySelector('.add').style.display = owner ? 'none' : 'flex';
+    s.classList.toggle('away', !!owner && state.pads.some(p => p.toy === owner.uid));
+  });
+  const n = Object.keys(state.toys).length, on = state.pads.filter(p => p.toy).length;
+  $('hint').textContent = n === 0 ? '아래 + 를 눌러 첫 멤버를 만들어 보세요'
+    : on === 0 ? '멤버를 끌어서 무대 위 회색 자리에 올려 보세요'
+    : on < 5 ? '다섯 자리를 모두 채워 보세요' : '풀 밴드! 멤버를 바꿔 가며 숨은 조합을 찾아보세요';
+}
+function placeAllToys() {
+  Object.values(state.toys).forEach(t => {
+    const el = toyEls[t.uid]; if (!el || el.classList.contains('dragging')) return;
+    const pi = state.pads.findIndex(p => p.toy === t.uid);
+    if (pi >= 0) {
+      const g = padScreen(pi); if (el.parentNode !== toysLayer) toysLayer.appendChild(el);
+      el.style.left = g.x + '%'; el.style.top = (g.y + 1.2) + '%'; el.style.width = TOY_W * PADS[pi].s + '%';
+      el.classList.add('onstage'); el.style.zIndex = Math.round(PADS[pi].y);
+    } else {
+      if (el.parentNode !== trayToys) trayToys.appendChild(el);
+      el.style.left = SLOTS_X(t.slot) + '%'; el.style.top = '95.6%'; el.style.width = '11%'; el.classList.remove('onstage'); el.style.zIndex = 1;
+    }
+  });
+  refreshTray();
+}
+
+/* ---------- 드래그 ---------- */
+let drag = null, press = null;
+function framePoint(e) { const r = game.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 }; }
+function nearestPad(pt) { let best = -1, bd = 1e9; PADS.forEach((p, i) => { const g = padScreen(i), d = Math.hypot(pt.x - g.x, (pt.y - g.y) * 1.4); if (d < bd) { bd = d; best = i; } }); return bd < 12 ? best : -1; }
+function pointerDownToy(e, uid) {
+  if (state.scene !== 'stage' || state.bench) return;
+  e.preventDefault(); touch();
+  const el = toyEls[uid], hit = e.currentTarget; hit.setPointerCapture(e.pointerId);
+  press = { uid, el, hit, x0: e.clientX, y0: e.clientY, lastX: e.clientX, from: state.pads.findIndex(p => p.toy === uid) };
+  hit.onpointermove = pointerMoveToy; hit.onpointerup = hit.onpointercancel = pointerUpToy;
+}
+function pointerMoveToy(e) {
+  if (!press) return; touch();
+  if (!drag && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) > 6) {
+    drag = { ...press, vx: 0 }; drag.el.classList.add('dragging'); trayToys.appendChild(drag.el); drag.el.style.zIndex = 999; drag.el.style.width = TOY_W + '%'; sfx('pick');
+  }
+  if (!drag) return;
+  const pt = framePoint(e); drag.vx = drag.vx * 0.7 + (e.clientX - drag.lastX) * 0.3; drag.lastX = e.clientX;
+  drag.el.style.left = pt.x + '%'; drag.el.style.top = (pt.y + 12) + '%';
+  const hi = nearestPad(pt); coverEls.forEach((c, i) => c.classList.toggle('hover', i === hi));
+  if (hi >= 0 && drag.hi !== hi) sfx('tick'); drag.hi = hi;
+}
+function pointerUpToy(e) {
+  if (!press) return;
+  const { uid, el, hit, from } = press; press = null; hit.onpointermove = hit.onpointerup = hit.onpointercancel = null;
+  if (!drag) { el.dataset.jump = performance.now(); sfx('boop'); if (from < 0) setTimeout(() => openBench(state.toys[uid].slot, uid), 280); else ripple(from); return; }
+  const target = nearestPad(framePoint(e)); coverEls.forEach(c => c.classList.remove('hover'));
+  if (target >= 0 && target !== from) { if (from >= 0) removeFromPad(from); if (state.pads[target].toy) removeFromPad(target); putOnPad(target, uid); dropIn(el, target); }
+  else if (target < 0) { if (from >= 0) { puff(from); removeFromPad(from); } sfx('back'); el.dataset.pop = performance.now(); }
+  else { sfx('drop'); ripple(target); el.dataset.pop = performance.now(); }
+  el.classList.remove('dragging'); drag = null; placeAllToys();
+}
+function putOnPad(i, uid) { const p = state.pads[i]; p.toy = uid; p.activeAt = null; p.pendingAt = ctx.currentTime; }
+function removeFromPad(i) { const p = state.pads[i]; if (!p.toy) return; setGain(p.toy, 0); p.toy = null; p.activeAt = null; p.pendingAt = null; updateLevel(ctx.currentTime); }
+function ripple(i) { const pp = padPoint(i); ring(pp.x, pp.y, COL.creamL, 1.3 * PADS[i].s, 0.3); }
+
+/* ================= 멤버 만들기 ================= */
+const TABS = [
+  { k: 'body', name: '몸통', sub: '무슨 악기?', list: BODIES, view: '30 40 452 452' },
+  { k: 'arms', name: '팔', sub: '무슨 장르?', list: ARMS, view: '20 130 472 250' },
+  { k: 'legs', name: '다리', sub: '무슨 박자?', list: LEGS, view: '40 70 432 372' },
+];
+const OPT_TINT = { body: [C2.tomatoL, C2.tealL, C2.mustardL, C2.kraftL], arms: [C2.tealL, C2.mustardL, C2.tomatoL, C2.kraftL], legs: [C2.mustardL, C2.tomatoL, C2.tealL, C2.kraftL] };
+function openBench(slot, editing) {
+  if (state.scene !== 'stage') return; touch();
+  const pick = a => a[Math.floor(Math.random() * a.length)].id;
+  const draft = editing ? { ...state.toys[editing] } : { body: pick(BODIES), arms: pick(ARMS), legs: pick(LEGS), slot };
+  state.bench = { slot, editing, draft, tab: 'body' };
+  ensureVoice(DRAFT, draft.arms); setGain(DRAFT, 1);
+  $('btnDelete').style.display = editing ? '' : 'none';
+  $('bench').classList.add('open'); sfx('whoosh');
+  updateBench(); $('previewToy')._snap = { kind: 'all', t: performance.now() + 250 };
+}
+function updateBench() {
+  const { draft, tab } = state.bench;
+  $('tabs').innerHTML = TABS.map(T => { const it = byId(T.list, draft[T.k]); return `<button class="tab ${tab === T.k ? 'on' : ''}" data-k="${T.k}"><span class="ico"><svg viewBox="${T.view}"><image href="${it.img}" width="512" height="512"/></svg></span><span>${T.name}<small>${it.name} · ${T.sub}</small></span></button>`; }).join('');
+  const T = TABS.find(x => x.k === tab);
+  $('opts').innerHTML = T.list.map((it, i) => `<button class="opt ${draft[tab] === it.id ? 'sel' : ''}" data-id="${it.id}" style="background:radial-gradient(rgba(255,250,240,.5) 26%,transparent 29%) 0 0/.8cqw .8cqw,${OPT_TINT[tab][i]}"><svg viewBox="${T.view}"><image href="${it.img}" width="512" height="512"/></svg><span class="ot">${it.name}<small>${it.desc}</small></span></button>`).join('');
+  const pv = $('previewToy').firstElementChild; pv.innerHTML = toySVG(draft); $('previewToy')._parts = partsOf(pv);
+  $('previewName').textContent = toyName(draft);
+}
+function pickPart(kind, id) {
+  const { draft } = state.bench; touch();
+  if (draft[kind] === id) { sfx('tick'); $('previewToy').dataset.pop = performance.now(); return; }
+  draft[kind] = id; if (kind === 'arms') ensureVoice(DRAFT, id);
+  updateBench(); snapPart(kind);
+}
+function setTab(k) { state.bench.tab = k; sfx('tick'); updateBench(); $('opts').querySelectorAll('.opt').forEach((o, i) => o.animate([{ transform: 'translateY(3cqw) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 50, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' })); }
+function closeBench() { setGain(DRAFT, 0); state.bench = null; $('bench').classList.remove('open'); placeAllToys(); }
+function finishBench() {
+  const { draft, editing } = state.bench, uid = editing || 't' + (++uidN);
+  state.toys[uid] = { ...draft, uid }; ensureVoice(uid, draft.arms);
+  const isNew = !state.found.has(comboKey(draft)); state.found.add(comboKey(draft));
+  renderToy(uid); sfx('done'); closeBench();
+  const el = toyEls[uid]; el.dataset.jump = performance.now() + 450;
+  if (isNew) setTimeout(() => el.querySelector('.new').animate([{ transform: 'rotate(10deg) scale(0)' }, { transform: 'rotate(-6deg) scale(1.3)', offset: .25 }, { transform: 'rotate(8deg) scale(1)', offset: .4 }, { transform: 'rotate(8deg) scale(1)', offset: .85 }, { transform: 'rotate(10deg) scale(0)' }], { duration: 1800 }), 500);
+  setTimeout(() => { const p = toyPoint(uid); if (p) { burst(p.x, p.y, 10, 1); } }, 500);
+}
+function deleteToy() {
+  const { editing } = state.bench; if (!editing) return;
+  const pi = state.pads.findIndex(p => p.toy === editing); if (pi >= 0) removeFromPad(pi);
+  toyEls[editing].remove(); delete toyEls[editing]; delete state.toys[editing]; dropVoice(editing); sfx('back'); closeBench();
+}
+function randomBench() { const { draft } = state.bench, pick = a => a[Math.floor(Math.random() * a.length)].id; draft.body = pick(BODIES); draft.arms = pick(ARMS); draft.legs = pick(LEGS); ensureVoice(DRAFT, draft.arms); updateBench(); $('previewToy')._snap = { kind: 'all', t: performance.now() }; sfx('pick'); }
+$('bench').addEventListener('click', e => {
+  const t = e.target.closest('.tab'); if (t) return setTab(t.dataset.k);
+  const o = e.target.closest('.opt'); if (o) pickPart(state.bench.tab, +o.dataset.id);
+});
+
+/* ---------- 누를 때 쫀득한 반응 ---------- */
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.pill,.ibtn,.tag,.tab,.opt,.add'); if (!b) return;
+  b.animate([{ scale: '1' }, { scale: '.88' }], { duration: 70, fill: 'forwards' });
+  const up = () => { b.animate([{ scale: '.88' }, { scale: '1.12' }, { scale: '.97' }, { scale: '1' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }); window.removeEventListener('pointerup', up); };
+  window.addEventListener('pointerup', up);
+});
+
+/* ================= 박자 시계 =================
+   소리가 켜지기 전(로딩·타이틀)에도 같은 160BPM 으로 움직이도록 */
+function clock() {
+  if (window.__bp !== undefined) return { now: ctx ? ctx.currentTime : 0, bp: window.__bp };
+  if (ctx && state.started) { const now = ctx.currentTime, bp = (now - state.t0) / BEAT; return { now, bp }; }
+  const now = performance.now() / 1000; return { now, bp: now / BEAT };
+}
+
+/* ================= 매 프레임 ================= */
+const ACCENT = [1, 0.5, 0.8, 0.5];
+function setRot(g, deg, dy = 0, dx = 0, sc = 1) { if (g) g.setAttribute('transform', `translate(${dx} ${dy}) rotate(${deg} ${g.dataset.px} ${g.dataset.py})` + (sc !== 1 ? ` translate(${g.dataset.px} ${g.dataset.py}) scale(${sc}) translate(${-g.dataset.px} ${-g.dataset.py})` : '')); }
+const easeOutBack = u => { const c = 2.2; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+function armPose(arms, beatPos, phase, A, tms, playing) {
+  if (!playing) { const s = Math.sin(tms / 700) * 5; return [s, -s]; }
+  const beat = Math.floor(beatPos), air = Math.sin(Math.PI * phase);
+  if (arms === 1) { const up = 34 * A * air; return beat % 2 ? [6, -up] : [up, -6]; }
+  if (arms === 2) { const s = Math.sin(beatPos * Math.PI / 2) * 22; return [s, s]; }
+  if (arms === 3) { const s = (Math.floor(beatPos * 2) % 2 ? 1 : -1) * 22 * Math.min(1, A + .3); return [s, s]; }
+  const sw = Math.sin(Math.PI * ((phase + 0.5) % 1)) * 26 * A; return beat % 2 ? [sw, 0] : [0, -sw];
+}
+function legLift(legs, bp) {
+  const g = GRIDS[legs], pos = ((bp * 4) % 16 + 16) % 16; let idx = -1, from = 0;
+  g.hits.forEach((h, i) => { const hs = hitStep(g, h[0]); if (hs <= pos) { idx = i; from = hs; } });
+  if (idx < 0) { idx = g.hits.length - 1; from = hitStep(g, g.hits[idx][0]) - 16; }
+  const k = Math.exp(-((pos - from) * STEP) * 11) * (0.5 + 0.5 * g.hits[idx][1]); return idx % 2 ? [0, k] : [k, 0];
+}
+/* 장난감 하나를 움직임: 몸 전체 쫀득 + 팔 장르 + 다리 박자 + 조립 딸깍 */
+function animateToy(el, toy, playing, idx, isDrag, bp, tms, boost = 1) {
+  const phase = ((bp % 1) + 1) % 1, beatInBar = ((Math.floor(bp) % 4) + 4) % 4, A = ACCENT[beatInBar] * boost;
+  let sx = 1, sy = 1, ty = 0, rot = 0;
+  if (isDrag) { rot = Math.max(-35, Math.min(35, drag.vx * 2.2)); sy = 1.2 + 0.04 * Math.sin(tms / 70); sx = 0.86; }
+  else if (playing) { const land = Math.exp(-phase * 10), air = Math.sin(Math.PI * phase); sy = 1 - 0.28 * A * land + 0.14 * A * air; sx = 1 + (1 - sy) * 0.9; ty = -air * 14 * A; rot = (beatInBar % 2 ? 1 : -1) * 6 * A * air; }
+  else { const br = Math.sin(tms / 520 + idx); sy = 1 + 0.04 * br; sx = 1 - 0.025 * br; }
+  if (press && press.el === el && !drag) { sy *= 0.78; sx *= 1.15; }
+  const dp = (tms - (+el.dataset.drop || 0)) / 1000; if (dp >= 0 && dp < 0.3) { const u = dp / 0.3; ty -= (1 - u * u) * 110; sy *= 1.12; sx *= 0.9; }
+  const pp = (tms - (+el.dataset.pop || 0)) / 1000; if (pp >= 0 && pp < 0.8) { const w = Math.exp(-pp * 7) * Math.cos(pp * 28); sy *= 1 - 0.4 * w; sx *= 1 + 0.32 * w; }
+  const jp = (tms - (+el.dataset.jump || 0)) / 1000;
+  if (jp >= 0 && jp < 0.7) { if (jp < 0.06) { sy *= 0.75; sx *= 1.2; } else if (jp < 0.42) { const u = (jp - 0.06) / 0.36; ty -= Math.sin(u * Math.PI) * 45; sy *= 1 + 0.18 * Math.sin(u * Math.PI); sx *= 1 - 0.1 * Math.sin(u * Math.PI); } else { const w = Math.exp(-(jp - 0.42) * 12) * Math.cos((jp - 0.42) * 35); sy *= 1 - 0.3 * w; sx *= 1 + 0.24 * w; } }
+  const body = el.querySelector('.body'); if (body) body.style.transform = `translateY(${ty}%) rotate(${rot}deg) scale(${sx},${sy})`;
+  const P = el._parts; if (!P || !toy) return;
+  const [aL, aR] = isDrag ? [Math.sin(tms / 90) * 25, -Math.sin(tms / 90) * 25] : armPose(toy.arms, bp, phase, A, tms + idx * 300, playing);
+  // 조립 딸깍: 'all' 이면 몸통 → 다리 → 팔 순서로 날아와 끼워짐
+  const sn = { arms: 0, legs: 0, body: 0 };
+  if (el._snap) {
+    const k = el._snap.kind, el0 = tms - el._snap.t;
+    const f = d => { const u = Math.max(0, Math.min(1, (el0 - d) / 380)); return el0 < d ? 1 : 1 - easeOutBack(u); };
+    if (k === 'all') { sn.body = f(0); sn.legs = f(260); sn.arms = f(520); if (el0 > 1000) el._snap = null; }
+    else { sn[k] = f(0); if (el0 > 500) el._snap = null; }
+  }
+  setRot(P.armL, aL, -40 * sn.arms, -320 * sn.arms); setRot(P.armR, aR, -40 * sn.arms, 320 * sn.arms);
+  const [lL, lR] = playing ? legLift(toy.legs, bp) : (isDrag ? [Math.abs(Math.sin(tms / 90)), Math.abs(Math.cos(tms / 90))] : [0, 0]);
+  setRot(P.legL, 14 * lL, -34 * lL + 300 * sn.legs); setRot(P.legR, -14 * lR, -34 * lR + 300 * sn.legs);
+  setRot(P.bodyP, 0, -260 * sn.body, 0, 1 - 0.6 * sn.body);
+}
+
+let lastLit = -1;
+function frame() {
+  requestAnimationFrame(frame);
+  if (window.__freeze) return;
+  const tms = performance.now(), { now, bp } = clock();
+  const phase = ((bp % 1) + 1) % 1, beatInBar = ((Math.floor(bp) % 4) + 4) % 4;
+  // 타이틀·이야기 마스코트 (고정 캐릭터 그림: 통째로 쫀득하게)
+  if (state.scene === 'title') walkMascots(tms); else walkLast = 0;
+  if (state.scene === 'ending') document.querySelectorAll('#lineup .lu').forEach((el, i) => animateToy(el, el._toy, true, i, false, bp + i * 0.08, tms, 1.1));
+  if (!ctx || !state.started) return;
+
+  let lit = 0;
+  state.pads.forEach((p, i) => {
+    const on = p.toy && p.activeAt !== null && now >= p.activeAt; if (on) lit++;
+    if (on && !p.shown) { p.shown = true; flipCover(i, true); }
+    if (!on && p.shown) { p.shown = false; flipCover(i, false); }
+    beamEls[i].classList.toggle('on', !!on);
+    coverEls[i].classList.toggle('pending', !!(p.toy && !on));
+  });
+  if (lit !== lastLit) {
+    lastLit = lit; stage.classList.remove('lv1', 'lv2', 'lv3'); if (state.level) stage.classList.add('lv' + state.level);
+    $('bgColor').style.opacity = [0, .45, .62, .8, .9, 1][lit];
+    $('meter').querySelector('.lab').textContent = `무대 ${lit} / 5`; $('meter').querySelector('.bar i').style.width = (lit * 20) + '%';
+  }
+  // 램프가 그 자리 리듬마다 번쩍 (onHit에서 처리), 기본 밝기
+  const boost = state.level === 3 ? 1.25 : 1;
+  Object.keys(toyEls).forEach((uid, idx) => {
+    const pi = state.pads.findIndex(p => p.toy === uid), playing = pi >= 0 && state.pads[pi].activeAt !== null && now >= state.pads[pi].activeAt;
+    animateToy(toyEls[uid], state.toys[uid], playing, idx, drag && drag.uid === uid, bp, tms, boost);
+  });
+  if (state.bench) animateToy($('previewToy'), state.bench.draft, true, 0, false, bp, tms);
+  stageFx(now, tms, bp, phase, beatInBar);
+  // 다섯 자리가 한 바퀴(4마디) 이상 연주되면 '공연 마치기' 버튼
+  const ready = state.fullSince !== null && now - state.fullSince > BAR * LOOP_BARS - 0.1;
+  $('endBtn').classList.toggle('show', ready && state.scene === 'stage');
+  if (debugOn) $('debug').textContent = `마디 ${Math.floor(((state.loopStep + 63) % 64) / 16) + 1}/4 · 단계 ${state.level} · 무대 ${lit} · 입자 ${particles.length}`;
+  if (state.scene !== 'loading' && state.scene !== 'title' && Date.now() - state.lastInput > IDLE_MS && !drag) goTitle();
+}
+
+/* 빈 자리 회색 원판: 불이 켜지면 동전처럼 뒤집히며 튀어 날아감 */
+function flipCover(i, open) {
+  const c = coverEls[i], pp = padPoint(i);
+  if (open) {
+    c.animate([{ transform: 'translate(-50%,-50%) rotateX(0) scale(1)', opacity: 1 }, { transform: 'translate(-50%,-160%) rotateX(80deg) scale(1.15)', opacity: 1, offset: .45 }, { transform: 'translate(-50%,-260%) rotateX(180deg) scale(.4)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+    ring(pp.x, pp.y, COL.creamL, 1.9 * PADS[i].s, 0.3); spawn('bit', pp.x, pp.y - 10, PADS[i].col, 14, 1.6, 1); spawn('bit', pp.x, pp.y - 10, COL.creamL, 8, 1.2, 1);
+    glowEls[i].animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600 });
+    lampEls[i].animate([{ opacity: 1 }, { opacity: .35 }], { duration: 700, fill: 'forwards' });
+  } else {
+    c.animate([{ transform: 'translate(-50%,-200%) scale(.5)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1.1,.85)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+    lampEls[i].animate([{ opacity: .35 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+  }
+}
+
+
+/* ================= 효과 엔진 — 종이를 오려 낸 모양들 =================
+   보컬: 둥근 말풍선 점들 / 드럼: 별 / 스트링: 지그재그 띠 / 윈드: 구름 송이
+   색은 팔(장르)마다: 락=토마토, 클래식=크림, 일렉=청록, 재즈=머스터드             */
+const GENRE_COL = { 1: COL.tomato, 2: COL.cream, 3: COL.teal, 4: COL.mustard };
+const CONF_COLS = [COL.tomato, COL.teal, COL.mustard, COL.cream];
+const particles = [];
+let fxCtx, fxW = 0, fxH = 0, mode = null, kickAt = 0, lite = false, perfN = 0, perfT = 0;
+function buildFx() {
+  const c = $('fx'); fxCtx = c.getContext('2d');
+  const fit = () => { const r = game.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1); c.width = r.width * d; c.height = r.height * d; fxW = r.width; fxH = r.height; fxCtx.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); window.addEventListener('resize', fit);
+}
+function toyPoint(uid) {
+  const el = uid === DRAFT ? $('previewToy') : toyEls[uid]; if (!el) return null;
+  const g = game.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: r.left - g.left + r.width / 2, y: r.top - g.top + r.height * 0.42, w: r.width };
+}
+function padPoint(i) { const g = padScreen(i); return { x: g.x / 100 * fxW, y: g.y / 100 * fxH }; }
+/* 모양 하나 띄우기: pop(튀어나옴) 후 둥실 떠오르며 사라짐 */
+function shape(type, x, y, color, { vx = 0, vy = -1.2, size = 1, life = 1, rot = 0, vr = 0, grav = 0 } = {}) { particles.push({ type, x, y, vx, vy, color, size, max: life, life: 0, rot, vr, grav }); }
+function spawn(type, x, y, color, n, power = 1, size = 1) {   // 종이 꽃가루
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = (2 + Math.random() * 3.5) * power;
+    shape(Math.random() < .5 ? 'conf' : (Math.random() < .5 ? 'dot' : 'star'), x, y, color || CONF_COLS[i % 4], { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: (.7 + Math.random() * .5) * size, life: .9 + Math.random() * .5, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, grav: .17 }); }
+}
+function burst(x, y, n = 12, size = 1) { spawn(null, x, y, null, n, 1.2, size); }
+function ring(x, y, color, max = 1, flat = 1) { particles.push({ type: 'ring', x, y, vx: 0, vy: 0, life: 0, max: 0.55, color, size: max, flat, rot: 0, vr: 0, grav: 0 }); }
+function onHit(ev) {
+  if (state.bench && ev.uid !== DRAFT) return;
+  const p = toyPoint(ev.uid); if (!p) return;
+  const col = GENRE_COL[ev.arms], k = ev.acc, s = Math.min(1.25, p.w / 260), pi = state.pads.findIndex(pd => pd.toy === ev.uid);
+  const side = (Math.random() < .5 ? -1 : 1);
+  if (ev.body === 1) { for (let i = 0; i < 1 + (k > .8); i++) shape('bub', p.x + side * p.w * .18, p.y - 20 * s, col, { vx: side * (.6 + Math.random() * .8), vy: -1.3 - Math.random(), size: s * (.8 + k * .5), life: 1.1 }); }
+  else if (ev.body === 2) { shape('star', p.x + side * p.w * .2, p.y - 10 * s, col, { vx: side * 1.6, vy: -2.2, size: s * (.9 + k * .7), life: .8, rot: Math.random(), vr: side * .08, grav: .06 });
+    if (k >= 0.8 && pi >= 0) { const pp = padPoint(pi); ring(pp.x, pp.y, C2.white, 2 * PADS[pi].s, 0.3); kickAt = performance.now(); } }
+  else if (ev.body === 3) shape('zig', p.x + side * p.w * .22, p.y, col, { vx: side * 1.4, vy: -1, size: s * (.8 + k * .5), life: .9, rot: side * .3 });
+  else shape('cloud', p.x + side * p.w * .2, p.y - 30 * s, col, { vx: side * .9, vy: -1.1, size: s * (.8 + k * .5), life: 1.1 });
+  if (pi >= 0) { glowEls[pi].animate([{ opacity: 0.35 + k * 0.6 }, { opacity: 0 }], { duration: 260 }); lampEls[pi].animate([{ opacity: 1 }, { opacity: .35 }], { duration: 300, fill: 'forwards' }); }
+}
+function dropIn(el, pi) {
+  el.dataset.drop = performance.now(); el.dataset.pop = performance.now() + 300;
+  setTimeout(() => { sfx('drop'); ripple(pi); const pp = padPoint(pi); burst(pp.x, pp.y, 12, 1.1); }, 300);
+}
+function puff(pi) { const pp = padPoint(pi); for (let i = 0; i < 4; i++) shape('cloud', pp.x + (i - 1.5) * 25, pp.y - 20, COL.cream, { vx: (i - 1.5) * .8, vy: -1, size: .9, life: .7 }); }
+function snapPart(kind) {
+  const pv = $('previewToy'); pv._snap = { kind, t: performance.now() }; sfx('pick');
+  setTimeout(() => { sfx('tick'); const p = toyPoint(DRAFT); if (p) burst(p.x, p.y + (kind === 'legs' ? p.w * 0.2 : 0), 10, 1); }, 330);
+}
+
+/* ---------- 숨은 조합 ---------- */
+const COMBO = {
+  1: { t: '록 페스티벌!', sub: '락 팔 멤버가 셋 모였어요', c: COL.tomato, cd: C2.tomatoD, tint: 'rgba(228,87,46,.45)' },
+  2: { t: '오케스트라!', sub: '클래식 팔 멤버가 셋 모였어요', c: COL.cream, cd: C2.kraftD, tint: 'rgba(255,235,180,.45)' },
+  3: { t: '일렉 파티!', sub: '일렉트로닉 팔 멤버가 셋 모였어요', c: COL.teal, cd: C2.tealD, tint: 'rgba(108,197,193,.45)' },
+  4: { t: '재즈 클럽!', sub: '재즈 팔 멤버가 셋 모였어요', c: COL.mustard, cd: C2.mustardD, tint: 'rgba(226,169,59,.45)' },
+  band: { t: '풀 밴드!', sub: '네 가지 악기가 모두 무대에!', c: COL.tomato, cd: C2.tomatoD, tint: 'rgba(255,220,140,.4)' },
+};
+function checkCombos(t) {
+  const toys = onStage().map(u => state.toys[u]), cnt = {}; toys.forEach(x => cnt[x.arms] = (cnt[x.arms] || 0) + 1);
+  const g = Object.keys(cnt).find(k => cnt[k] >= 3), bodies = new Set(toys.map(x => x.body));
+  const next = g ? +g : bodies.size === 4 ? 'band' : null;
+  if (next !== mode) {
+    mode = next; const el = $('tint'); if (next) el.style.background = `radial-gradient(ellipse at 50% 35%, ${COMBO[next].tint}, transparent 70%)`; el.style.opacity = next ? 1 : 0;
+    if (next) later(t, () => discover(next));
+  }
+}
+/* 발견 연출: 어둡게 → 종이 현수막이 줄에 매달려 툭 떨어져 흔들림 → 양옆 꽃가루 → 도감 배지 */
+function flagSVG(c, cd) {
+  const n = 13, w = 520 / n;
+  return `<path d="M6 8H514V170${Array.from({ length: n }, (_, i) => `A${w / 2} ${w / 2.6} 0 0 1 ${514 - (i + 1) * (508 / n)} 170`).join('')}Z" fill="${C2.white}"/>
+    <path d="M16 18H504V160${Array.from({ length: n }, (_, i) => `A${w / 2 - 1} ${w / 2.8} 0 0 1 ${504 - (i + 1) * (488 / n)} 160`).join('')}Z" fill="${c}"/>
+    <path d="M16 18H504V60H16Z" fill="rgba(255,255,255,.18)"/>
+    <rect x="70" y="112" width="380" height="40" rx="20" fill="${C2.white}" opacity=".92"/>`;
+}
+function discover(key) {
+  if (state.scene !== 'stage') return;
+  const C = COMBO[key], d = $('disc'), isNew = !state.combos.has(key); state.combos.add(key);
+  d.querySelector('.flagB svg').innerHTML = flagSVG(C.c, C.cd);
+  const em = d.querySelector('.emText'); em.textContent = C.t; em.style.color = key === 2 ? COL.tomato : C2.white;
+  d.querySelector('.emSub').textContent = C.sub;
+  d.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  d.style.opacity = 1; sfx('whoosh');
+  d.querySelector('.dim').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'forwards' });
+  const rig = d.querySelector('.rig');
+  rig.animate([{ transform: 'translateY(-110%) rotate(0)' }, { transform: 'translateY(6%) rotate(-3deg)', offset: .45 }, { transform: 'translateY(-2%) rotate(2.5deg)', offset: .62 }, { transform: 'translateY(1%) rotate(-1.5deg)', offset: .8 }, { transform: 'translateY(0) rotate(.6deg)' }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => {   // 쾅: 흔들림 + 양 아래에서 종이 꽃가루
+    kickAt = performance.now(); sfx('done');
+    for (let i = 0; i < 26; i++) { const L = i % 2, x = L ? fxW * .04 : fxW * .96, a = L ? -Math.PI / 3 : -Math.PI * 2 / 3;
+      shape(['conf', 'star', 'dot'][i % 3], x, fxH * .95, CONF_COLS[i % 4], { vx: Math.cos(a + (Math.random() - .5) * .5) * (7 + Math.random() * 5), vy: Math.sin(a) * (9 + Math.random() * 6), size: 1.3, life: 1.6, rot: Math.random() * 6, vr: (Math.random() - .5) * .3, grav: .22 }); }
+  }, 420);
+  if (isNew) d.querySelector('.badge').animate([{ transform: 'scale(0) rotate(-30deg)' }, { transform: 'scale(1.2) rotate(8deg)', offset: .6 }, { transform: 'scale(1) rotate(-6deg)' }], { duration: 420, delay: 900, easing: 'ease-out', fill: 'forwards' });
+  clearTimeout(discover.t); discover.t = setTimeout(() => {
+    rig.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(8%)', offset: .25 }, { transform: 'translateY(-115%)' }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
+    d.querySelector('.dim').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 150, fill: 'forwards' }).onfinish = () => { d.style.opacity = 0; };
+  }, 2700);
+}
+function stageFx(now, tms, bp, phase, beatInBar) {
+  for (let i = visQueue.length - 1; i >= 0; i--) if (visQueue[i].t <= now) { onHit(visQueue[i]); visQueue.splice(i, 1); }
+  const kk = Math.max(0, 1 - (tms - kickAt) / 160);
+  let tx = 0, tyy = 0; const sc = 1 + 0.012 * kk;
+  if (state.level === 3 && beatInBar === 0 && phase < 0.2) { const k = (1 - phase / 0.2) * 4; tx = (Math.random() - .5) * k; tyy = (Math.random() - .5) * k; }
+  stageInner.style.transform = `translate(${tx}px,${tyy}px) scale(${sc})`;
+  toysLayer.style.transform = stageInner.style.transform;
+  drawParticles(tms);
+  perfN++; if (tms - perfT > 2000) { const fps = perfN * 1000 / (tms - perfT); if (fps < 36 && !lite && state.scene === 'stage') { lite = true; document.body.classList.add('lite'); } perfN = 0; perfT = tms; }
+}
+/* 종이 모양 그리기: 그림자 → 흰 테두리 → 본색 → 밝은 면 */
+function paperPath(c, p, s) {
+  c.beginPath();
+  if (p.type === 'star') { for (let i = 0; i < 10; i++) { const a = Math.PI * i / 5 - Math.PI / 2, r = (i % 2 ? 6 : 13) * s; i ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); }
+  else if (p.type === 'bub') { c.arc(0, 0, 9 * s, 0, 7); c.moveTo(13 * s, 6 * s); c.arc(10 * s, 8 * s, 3.5 * s, 0, 7); }
+  else if (p.type === 'cloud') { c.arc(-8 * s, 2 * s, 7 * s, 0, 7); c.arc(0, -3 * s, 9 * s, 0, 7); c.arc(9 * s, 2 * s, 7 * s, 0, 7); c.rect(-8 * s, 2 * s, 17 * s, 7 * s); }
+  else if (p.type === 'zig') { c.moveTo(-16 * s, 0); for (let k = 1; k <= 6; k++) c.lineTo(-16 * s + k * 5.4 * s, (k % 2 ? -5 : 5) * s); }
+  else if (p.type === 'dot') c.arc(0, 0, 4.5 * s, 0, 7);
+  else c.rect(-6 * s, -4 * s, 12 * s, 8 * s);
+}
+function drawParticles(tms) {
+  const c = fxCtx; if (!c) return; c.clearRect(0, 0, fxW, fxH); const dt = 1 / 60;
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life += dt; if (p.life > p.max) { particles.splice(i, 1); continue; }
+    const u = p.life / p.max; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += p.grav; if (!p.grav) { p.vx *= .97; p.vy *= .97; }
+    const pop = u < .15 ? easeOutBack(u / .15) : 1, a = u > .7 ? 1 - (u - .7) / .3 : 1, s = p.size * pop * 1.15;
+    c.save(); c.globalAlpha = Math.max(0, a); c.translate(p.x, p.y); c.rotate(p.rot);
+    if (p.type === 'ring') { c.rotate(-p.rot); c.strokeStyle = p.color; c.lineWidth = 6 * (1 - u) + 1; c.beginPath(); c.ellipse(0, 0, 20 + 70 * p.size * u, (20 + 70 * p.size * u) * (p.flat || 1), 0, 0, 7); c.stroke(); c.restore(); continue; }
+    const line = p.type === 'zig';
+    // 그림자
+    c.save(); c.translate(1.5 * s, 3 * s); paperPath(c, p, s); c.globalAlpha *= .3;
+    if (line) { c.strokeStyle = '#2a160a'; c.lineWidth = 8 * s; c.lineJoin = c.lineCap = 'round'; c.stroke(); } else { c.fillStyle = '#2a160a'; c.fill(); } c.restore();
+    paperPath(c, p, s);
+    if (line) { c.lineJoin = c.lineCap = 'round'; c.strokeStyle = C2.white; c.lineWidth = 9 * s; c.stroke(); c.strokeStyle = p.color; c.lineWidth = 5 * s; c.stroke(); }
+    else { c.lineJoin = 'round'; c.strokeStyle = C2.white; c.lineWidth = 3.2 * s; c.stroke(); c.fillStyle = p.color; c.fill(); }
+    c.restore();
+  }
+  const cap = lite ? 70 : 170; if (particles.length > cap) particles.splice(0, particles.length - cap);
+}
+function celebrate() {
+  for (let i = 0; i < 46; i++) setTimeout(() => shape(['conf', 'star', 'dot'][i % 3], Math.random() * fxW, -10, CONF_COLS[i % 4], { vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 2, size: 1.2, life: 2.4, rot: Math.random() * 6, vr: (Math.random() - .5) * .25, grav: .05 }), i * 20);
+}
+(function fxLoop() { requestAnimationFrame(fxLoop); if (window.__freeze) return; if (!(ctx && state.started)) drawParticles(performance.now()); })();
+
+/* ================= 장면 전환: 커튼이 닫혔다 열림 ================= */
+function wipe(mid) {
+  // 색 원이 겹겹이 퍼지며 덮고(별이 팡), 반대쪽으로 빨려 들어가며 다음 화면 공개
+  return new Promise(res => {
+    const t = $('trans'), L = [...t.querySelectorAll('.tw')], I = [...t.querySelectorAll('.ti')]; sfx('whoosh'); t.classList.add('busy');
+    const a = [12 + Math.random() * 20, 70 + Math.random() * 20], b = [100 - a[0], 100 - a[1]];
+    const E = 'cubic-bezier(.65,0,.35,1)';
+    L.forEach((l, i) => l.animate([{ clipPath: `circle(0% at ${a[0]}% ${a[1]}%)` }, { clipPath: `circle(150% at ${a[0]}% ${a[1]}%)` }], { duration: 300, delay: i * 45, easing: E, fill: 'forwards' }));
+    I.forEach((ic, i) => ic.animate([{ transform: 'translate(-50%,-50%) scale(0) rotate(-120deg)' }, { transform: 'translate(-50%,-50%) scale(1.15) rotate(10deg)', offset: .7 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)' }], { duration: 240, delay: 260 + i * 25, easing: 'ease-out', fill: 'forwards' }));
+    setTimeout(() => {
+      mid && mid(); $('curtains').style.transition = 'none'; requestAnimationFrame(() => $('curtains').style.transition = '');
+      setTimeout(() => {
+        I.forEach((ic, i) => ic.animate([{ transform: 'translate(-50%,-50%) scale(1) rotate(0deg)' }, { transform: 'translate(-50%,-50%) scale(0) rotate(160deg)' }], { duration: 180, delay: i * 20, easing: 'ease-in', fill: 'forwards' }));
+        [...L].reverse().forEach((l, i) => l.animate([{ clipPath: `circle(150% at ${b[0]}% ${b[1]}%)` }, { clipPath: `circle(0% at ${b[0]}% ${b[1]}%)` }], { duration: 320, delay: 90 + i * 45, easing: E, fill: 'forwards' }));
+        setTimeout(() => { t.classList.remove('busy'); res(); }, 90 + 3 * 45 + 320);
+      }, 160);
+    }, 3 * 45 + 300);
+  });
+}
+function showOnly(id) { ['sTitle', 'sGuide', 'sEnd', 'sJunk'].forEach(s => $(s).classList.toggle('hidden', s !== id)); }
+function startAudio() {
+  if (!ctx) initAudio(); ctx.resume();
+  if (!state.started) { state.started = true; state.loopStep = 0; state.nextStepTime = ctx.currentTime + 0.1; state.t0 = state.nextStepTime; if (!timer) timer = setInterval(scheduler, 25); }
+}
+function goTitle() { if (state.bench) closeBench(); closeBook(); if (heroOpen) closeHero(); state.members = new Set(); resetPlay(); state.scene = 'title'; wipe(() => { $('curtains').classList.remove('open'); showOnly('sTitle'); }); }
+function goGuide() { state.scene = 'guide'; touch(); wipe(() => { showOnly('sGuide'); playGuide(); }); }
+function goStage() { touch(); startAudio(); wipe(() => { showOnly(null); $('curtains').classList.add('open'); state.scene = 'stage'; }); }
+function goEnding() {
+  if (state.scene !== 'stage') return; state.scene = 'ending'; touch(); sfx('done');
+  $('endBtn').classList.remove('show'); $('curtains').classList.remove('open'); celebrate();
+  const lineup = $('lineup'); lineup.innerHTML = '';
+  const ids = state.pads.map(p => p.toy).filter(Boolean).sort((a, b) => PADS[state.pads.findIndex(p => p.toy === a)].x - PADS[state.pads.findIndex(p => p.toy === b)].x);
+  ids.forEach(uid => { const t = state.toys[uid], el = document.createElement('div'); el.className = 'lu'; el.innerHTML = `<div class="body">${toySVG(t)}</div>`; el._toy = t; el._parts = partsOf(el); lineup.appendChild(el); });
+  $('endNames').textContent = ids.map(u => byId(BODIES, state.toys[u].body).name).join(' · ');
+  setTimeout(() => {
+    showOnly('sEnd'); const E = $('sEnd'); E.classList.remove('show'); void E.offsetWidth; E.classList.add('show');
+    const b = E.querySelector('.board'); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+    $('seal').classList.remove('in'); E.querySelector('.ebtns').classList.remove('in');
+    setTimeout(() => { $('seal').classList.add('in'); sfx('drop'); burst(fxW * .82, fxH * .2, 16, 1.3); }, 900);
+    setTimeout(() => E.querySelector('.ebtns').classList.add('in'), 1300);
+  }, 1000);
+}
+function resetPlay() {
+  if (ctx) state.pads.forEach((p, i) => removeFromPad(i));
+  coverEls.forEach(c => c.getAnimations().forEach(a => a.cancel()));
+  state.pads.forEach(p => p.shown = false);
+  Object.keys(toyEls).forEach(uid => { toyEls[uid].remove(); delete toyEls[uid]; dropVoice(uid); });
+  state.toys = {}; particles.length = 0; visQueue.length = 0; mode = null; $('tint').style.opacity = 0; state.fullSince = null; lastLit = -1;
+  placeAllToys(); touch();
+}
+
+/* ================= 타이틀: 구름 뒤에서 고개 내민 친구들 ================= */
+const MASCOTS = [
+  { img: 'assets/chars/vocal_st.webp', x: 1, w: 13 }, { img: 'assets/chars/drum_st.webp', x: 14, w: 14 },
+  { img: 'assets/chars/string_st.webp', x: 28.5, w: 12.5 }, { img: 'assets/chars/wind_st.webp', x: 41.5, w: 13 },
+];
+const WALK_SPEED = 4.5;   // 화면 폭 %/초
+function buildTitle() {
+  const box = $('titleMascots');
+  MASCOTS.forEach((m, i) => { const el = document.createElement('div'); el.className = 'mascot'; el._x = m.x; el._w = m.w; el._i = i;
+    Object.assign(el.style, { left: '0', width: m.w + '%', bottom: '11%' }); el.innerHTML = `<img src="${m.img}" alt="">`;
+    el.addEventListener('pointerdown', () => { el.dataset.jump = performance.now(); sfx('boop'); }); box.appendChild(el); });
+}
+let walkLast = 0;
+function walkMascots(tms) {
+  const dt = Math.min(.12, (tms - (walkLast || tms)) / 1000); walkLast = tms;
+  document.querySelectorAll('#titleMascots .mascot').forEach(m => {
+    m._x += WALK_SPEED * dt; if (m._x > 100) m._x = -m._w;                       // 오른쪽 끝 → 왼쪽에서 다시 등장
+    const t = tms / 1000, step = t * 2.2 * Math.PI + m._i * .9;
+    const ty = -Math.abs(Math.sin(step)) * 6;                                       // 걸음마다 살짝 들썩
+    const dir = m._i % 2 ? -1 : 1;                                                   // 1·3번은 좌→우, 2·4번은 우→좌 회전
+    let rot = dir * Math.sin(step) * 6;
+    const jp = (tms - (+m.dataset.jump || 0)) / 1000; let jy = 0; if (jp >= 0 && jp < .5) jy = -Math.sin(jp / .5 * Math.PI) * 25;
+    m.style.transform = `translateX(${m._x / m._w * 100}%) translateY(${ty + jy}%) rotate(${rot}deg)`;
+  });
+}
+
+
+/* ================= 쓰레기장: 흑백으로 숨은 멤버 찾기 ================= */
+const MEMBERS = [
+  { key: 'vocal', name: '보컬', img: 'assets/chars/vocal_st.webp', color: '빨강', x: 9, w: 15, layer: 0 },
+  { key: 'drum', name: '드럼', img: 'assets/chars/drum_st.webp', color: '청록', x: 31, w: 16, layer: 1 },
+  { key: 'string', name: '스트링', img: 'assets/chars/string_st.webp', color: '머스터드', x: 55, w: 14, layer: 0 },
+  { key: 'wind', name: '윈드', img: 'assets/chars/wind_st.webp', color: '베이지', x: 76, w: 15, layer: 1 },
+];
+const JUNK_COLS = ['#5a4a40', '#4c5a58', '#6a5f50', '#3f4447', '#7a6d5c', '#55453c', '#606a66'];
+/* 쓰레기 더미: 울퉁불퉁한 언덕 위로 깡통·타이어·상자·병·톱니·병뚜껑이 반쯤 묻혀 있음 */
+function junkPileSVG(seed, hPct, top, fill, edge, nItems, scale) {
+  const r = rng(seed), H = Math.round(1000 * (hPct / 100 * 9) / (1.04 * 16));
+  const yAt = x => top * H + Math.sin(x * .011 + seed) * H * .07 + Math.sin(x * .031 + seed * 2) * H * .035;
+  let hill = `M0 ${H}`; for (let x = 0; x <= 1000; x += 10) hill += `L${x} ${yAt(x).toFixed(1)}`; hill += `L1000 ${H}Z`;
+  let items = '';
+  for (let i = 0; i < nItems; i++) {
+    const x = 20 + r() * 960, y = yAt(x) + 6, s = scale * (.7 + r() * .6), rot = (r() - .5) * 60, c = JUNK_COLS[Math.floor(r() * JUNK_COLS.length)], k = Math.floor(r() * 6);
+    const st = `stroke="${edge}" stroke-width="2.5" stroke-linejoin="round"`;
+    let g = '';
+    if (k === 0) g = `<rect x="-18" y="-46" width="36" height="50" rx="5" fill="${c}" ${st}/><ellipse cx="0" cy="-46" rx="18" ry="5" fill="${edge}" opacity=".6"/><rect x="-18" y="-30" width="36" height="12" fill="${edge}" opacity=".25"/>`;
+    else if (k === 1) g = `<circle cx="0" cy="-26" r="30" fill="#2c2e2f" ${st}/><circle cx="0" cy="-26" r="13" fill="${c}" ${st}/>`;
+    else if (k === 2) g = `<rect x="-34" y="-50" width="68" height="54" rx="3" fill="${c}" ${st}/><path d="M-34 -34H34M0 -50V4" stroke="${edge}" stroke-width="2" opacity=".5"/>`;
+    else if (k === 3) g = `<path d="M-12 4V-34Q-12 -44 -5 -48V-62H5V-48Q12 -44 12 -34V4Z" fill="${c}" ${st}/>`;
+    else if (k === 4) { let d = ''; for (let j = 0; j < 16; j++) { const a = Math.PI * j / 8, rr = j % 2 ? 18 : 26; d += (j ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(1) + ' ' + (Math.sin(a) * rr - 22).toFixed(1); } g = `<path d="${d}Z" fill="${c}" ${st}/><circle cx="0" cy="-22" r="7" fill="${fill}"/>`; }
+    else { let d = ''; for (let j = 0; j < 28; j++) { const a = Math.PI * j / 14, rr = j % 2 ? 15 : 19; d += (j ? 'L' : 'M') + (Math.cos(a) * rr).toFixed(1) + ' ' + (Math.sin(a) * rr - 16).toFixed(1); } g = `<path d="${d}Z" fill="${c}" ${st}/>`; }
+    items += `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${rot.toFixed(0)}) scale(${s.toFixed(2)})">${g}</g>`;
+  }
+  return `<svg viewBox="0 0 1000 ${H}" preserveAspectRatio="xMidYMax slice" style="filter:drop-shadow(0 -.4cqw .8cqw rgba(0,0,0,.45))">${items}<path d="${hill}" fill="${fill}"/><path d="${hill.replace(/L1000 \d+Z$/, '').replace(/^M0 \d+/, 'M0 ' + yAt(0).toFixed(1))}" fill="none" stroke="${edge}" stroke-width="3" opacity=".5"/></svg>`;
+}
+function buildJunk() {
+  const sc = $('junkScene'); sc.innerHTML = '';
+  const pile = (cls, h, svg) => { const d = document.createElement('div'); d.className = 'pile ' + cls; d.style.bottom = '0'; d.style.height = h + '%'; d.innerHTML = svg; sc.appendChild(d); };
+  const hide = m => { const d = document.createElement('div'); d.className = 'hide'; d.dataset.key = m.key; Object.assign(d.style, { left: m.x + '%', width: m.w + '%', bottom: (m.layer ? 7 : 19) + '%' });
+    d.innerHTML = `<div class="ch"><img src="${m.img}" alt=""></div><div class="ping">?</div>`; d.addEventListener('click', e => pickMember(m, d, e)); sc.appendChild(d); };
+  pile('pB', 46, junkPileSVG(3, 46, .2, '#262d2c', '#57605d', 30, .9));
+  MEMBERS.filter(m => !m.layer).forEach(hide);
+  pile('pM', 28, junkPileSVG(7, 28, .28, '#1d2423', '#4a524f', 24, 1.05));
+  MEMBERS.filter(m => m.layer).forEach(hide);
+  pile('pF', 14, junkPileSVG(11, 14, .3, '#141a19', '#3c4341', 18, 1.2));
+  $('junkCnt').innerHTML = MEMBERS.map(m => `<i data-key="${m.key}" style="background-image:url(${m.img})"></i>`).join('');
+  refreshJunk();
+}
+function refreshJunk() {
+  MEMBERS.forEach(m => {
+    const on = state.members.has(m.key);
+    document.querySelector(`.hide[data-key="${m.key}"]`)?.classList.toggle('found', on);
+    const ping = document.querySelector(`.hide[data-key="${m.key}"] .ping`); if (ping) ping.textContent = on ? '✓' : '?';
+    const slot = document.querySelector(`#junkCnt i[data-key="${m.key}"]`); if (slot) { slot.classList.toggle('on', on); slot.style.filter = on ? '' : 'grayscale(1) brightness(.6)'; }
+  });
+  $('junkHint').textContent = state.members.size < MEMBERS.length ? `쓰레기 더미 틈에 숨어 있는 친구를 눌러 보세요 · ${state.members.size} / ${MEMBERS.length}` : '모두 찾았어요!';
+}
+let heroOpen = null;
+const heroFrames = {};
+function preloadHeroes() {
+  const L = $('heroLayer');
+  MEMBERS.forEach(m => {
+    if (heroFrames[m.key]) return;
+    const f = document.createElement('iframe'); f.className = 'hf'; f.title = '멤버 등장'; f._ready = false;
+    f.src = `assets/hero/hero.html?c=${encodeURIComponent(m.color)}&char=${m.key}&wait=1&pop=.06`;
+    L.insertBefore(f, $('heroNext')); heroFrames[m.key] = f;
+  });
+}
+addEventListener('message', e => { if (e.data === 'heroReady') Object.values(heroFrames).forEach(f => { if (f.contentWindow === e.source) { f._ready = true; f._onready && f._onready(); } }); });
+function pickMember(m, el, e) {
+  if (state.scene !== 'junk' || heroOpen || state.members.has(m.key)) return;
+  touch(); heroOpen = m; preloadHeroes();
+  const r = el.getBoundingClientRect(), g = game.getBoundingClientRect(), cx = ((r.left + r.width / 2) - g.left) / g.width * 100, cy = ((r.top + r.height / 2) - g.top) / g.height * 100;
+  el.querySelector('img').style.filter = 'none';
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+  const L = $('heroLayer'), f = heroFrames[m.key]; L._c = [cx, cy]; L._f = f;
+  state.members.add(m.key);
+  $('heroNext').innerHTML = state.members.size >= MEMBERS.length ? '놀이 방법 보기 ▶' : '계속 찾기 ▶';
+  const go = () => {
+    f._onready = null;
+    Object.values(heroFrames).forEach(x => x.classList.toggle('on', x === f));
+    L.classList.add('show'); L.style.opacity = 1;
+    try { f.contentWindow.postMessage('play', '*'); } catch (_) {}
+    L.animate([{ clipPath: `circle(0% at ${cx}% ${cy}%)` }, { clipPath: `circle(150% at ${cx}% ${cy}%)` }], { duration: 200, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    $('heroNext').animate([{ opacity: 0, transform: 'translateY(2cqw)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 1300, fill: 'backwards' });
+  };
+  f._ready ? go() : (f._onready = go);
+}
+function closeHero(then) {
+  const L = $('heroLayer'), [cx, cy] = L._c || [50, 50];
+  L.animate([{ clipPath: `circle(150% at ${cx}% ${cy}%)` }, { clipPath: `circle(0% at ${cx}% ${cy}%)` }], { duration: 320, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }).onfinish = () => {
+    L.classList.remove('show'); L.style.opacity = 0; heroOpen = null;
+    const f = L._f; if (f) { f.classList.remove('on'); f._ready = false; f.src = f.src; }
+    then && then(); };
+}
+function goJunk() {
+  state.scene = 'junk'; touch(); preloadHeroes();
+  wipe(() => { buildJunk(); showOnly('sJunk'); }).then(() => {
+    document.querySelectorAll('.hide').forEach((h, i) => h.animate([{ transform: 'translateY(40%) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, delay: 60 + i * 100, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' }));
+  });
+}
+
+/* ================= 놀이 방법 ================= */
+function buildGuide() {
+  $('g1').innerHTML = `<img src="assets/parts/body-2.png" style="left:4%;top:10%;transform:rotate(-8deg)"><img src="assets/parts/arms-3.png" style="left:2%;top:46%;width:12cqw"><img src="assets/parts/legs-1.png" style="left:27%;top:6%;width:6cqw;transform:rotate(10deg)">
+    <div style="position:absolute;left:52%;top:45%;transform:translate(-50%,-50%);width:3.2cqw;height:3.2cqw;border-radius:50%;background:${C2.white};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:2cqw;color:${COL.tomato}">→</div>
+    <img src="assets/chars/drum2.webp" style="right:2%;top:12%;width:10.5cqw">`;
+  $('g2').innerHTML = `<div class="gpad" style="left:44%;top:30%;background:${COL.mustard}"></div><div class="gpad" style="left:6%;top:74%;background:${COL.news}"></div>
+    <div style="position:absolute;left:10%;top:36%;width:9cqw;animation:dragToy 2.4s ease-in-out infinite"><img src="assets/chars/vocal2.webp" style="width:100%;filter:var(--sh)"></div>
+    <svg class="hand" style="left:16%;top:58%;animation:dragGo 2.4s ease-in-out infinite"><use href="#iHand"/></svg>`;
+  const pos = [[39, 30, COL.tomato], [15, 50, COL.mustard], [63, 50, COL.mustard], [5, 72, COL.teal], [73, 72, COL.teal]];
+  $('g3').innerHTML = pos.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation:lu${i} 3s steps(1) infinite"></i>`).join('')
+    + `<style>${pos.map(([, , c], i) => `@keyframes lu${i}{0%,${i * 15}%{background:${COL.newsL}}${i * 15 + 1}%,95%{background:${c};box-shadow:0 0 1.2cqw ${c}}}`).join('')}</style>`
+    + `<div style="position:absolute;left:50%;top:2%;transform:translateX(-50%);animation:breathe var(--beat) ease-in-out infinite alternate">${starSVG(4.4)}</div>`;
+}
+function playGuide() { document.querySelectorAll('.gcard').forEach((c, i) => { c.classList.remove('in'); void c.offsetWidth; setTimeout(() => { c.classList.add('in'); sfx('pick'); }, 200 + i * 220); }); }
+
+/* ================= 도감 ================= */
+function openBook() {
+  touch(); const g = $('bgrid'); let html = '';
+  BODIES.forEach(b => { html += `<div class="rh">${b.name}</div>`; ARMS.forEach(a => LEGS.forEach(l => { const t = { body: b.id, arms: a.id, legs: l.id }, yes = state.found.has(comboKey(t)); html += `<div class="cell ${yes ? 'yes' : 'no'}" title="${yes ? toyName(t) : '???'}">${toySVG(t)}</div>`; })); });
+  g.innerHTML = html; $('bookCnt').textContent = `${state.found.size} / 64 발견`;
+  $('bcombos').innerHTML = ['band', 1, 2, 3, 4].map(k => `<div class="cb ${state.combos.has(k) ? 'yes' : ''}">${state.combos.has(k) ? COMBO[k].t : '숨은 조합 ?'}<small style="font-size:.9cqw">${state.combos.has(k) ? COMBO[k].sub : '???'}</small></div>`).join('');
+  $('book').classList.add('open'); sfx('pick');
+}
+function closeBook() { $('book').classList.remove('open'); }
+
+/* ================= 로딩 ================= */
+function preload() {
+  const srcs = [...BODIES, ...ARMS, ...LEGS].map(x => x.img).concat(['assets/bg/stage.jpg', 'assets/bg/stage_dim.jpg', 'assets/tex/paper.jpg'], ['vocal', 'vocal2', 'drum', 'drum2', 'string', 'wind'].map(n => `assets/chars/${n}.webp`));
+  let done = 0; const bar = $('loadBar').firstElementChild;
+  return Promise.all(srcs.map(s => new Promise(r => { const im = new Image(); im.onload = im.onerror = () => { done++; bar.style.width = (done / srcs.length * 100) + '%'; r(); }; im.src = s; })));
+}
+
+/* ================= 입력 ================= */
+function touch() { state.lastInput = Date.now(); }
+let debugOn = false;
+window.addEventListener('keydown', e => { if (e.key === 'd' || e.key === 'D') { debugOn = !debugOn; $('debug').style.display = debugOn ? 'block' : 'none'; } });
+window.addEventListener('pointerdown', () => { touch(); if (ctx && ctx.state === 'suspended') ctx.resume(); });
+const on = (id, fn) => $(id).addEventListener('click', fn);
+on('btnStart', () => { startAudio(); goJunk(); });
+on('heroNext', () => { sfx('tick'); const done = state.members.size >= MEMBERS.length; closeHero(() => { if (done) goGuide(); else refreshJunk(); }); });
+on('btnHow', () => { startAudio(); goGuide(); });
+on('btnBook2', () => { startAudio(); openBook(); });
+on('btnBook', openBook); on('btnBookClose', () => { sfx('back'); closeBook(); });
+on('btnGo', goStage);
+on('btnBack', () => { sfx('back'); state.scene = 'title'; wipe(() => showOnly('sTitle')); });
+on('btnHome', () => { sfx('back'); goTitle(); });
+on('btnMute', () => { muted = !muted; $('btnMute').querySelector('use').setAttribute('href', muted ? '#iMute' : '#iSound'); if (master) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.05); });
+on('btnFull', () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); r?.catch?.(() => {}); } catch (e) {} });
+on('btnDone', finishBench); on('btnCancel', () => { sfx('back'); closeBench(); }); on('btnDelete', deleteToy); on('btnRandom', randomBench);
+on('endBtn', goEnding);
+on('btnAgain', () => { sfx('tick'); resetPlay(); state.scene = 'stage'; wipe(() => { showOnly(null); $('curtains').classList.add('open'); }); });
+on('btnToTitle', () => { sfx('back'); goTitle(); });
+
+buildStage(); buildFx(); buildTitle(); buildGuide(); refreshTray(); requestAnimationFrame(frame);
+preload().then(() => {
+  setTimeout(() => {
+    const L = $('loading'); state.scene = 'title';
+    L.animate([{ clipPath: 'circle(150% at 50% 50%)' }, { clipPath: 'circle(0% at 50% 55%)' }], { duration: 650, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }).onfinish = () => L.classList.add('hidden');
+  }, 500);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+/* Toy-Box Band 이펙트 배경 — 집중선 + 하프톤 띠 + 날아가는 별·음표
+   ?c=색이름&t=초  (t 없으면 실시간 재생, 3초 반복 = 160BPM 2마디) */
+const Q = new URLSearchParams(location.search);
+const W = +(Q.get('w') || 1920), H = +(Q.get('h') || 1080);
+const cv = document.getElementById('c'); const K = Q.has('t') ? 1 : Math.min(2, Math.max(1, (innerWidth * (devicePixelRatio || 1)) / W)); cv.width = W * K; cv.height = H * K; const g = cv.getContext('2d'); g.scale(K, K); g.imageSmoothingQuality = 'high';
+const C = { ink:'#231c18', cream:'#f4ead4', white:'#fffaf0', tomato:'#e4572e', tomatoD:'#b83f1d', tomatoL:'#f3a68c', teal:'#6cc5c1', tealD:'#3a9893', tealL:'#b5e3e0', tealDD:'#1f5e5b',
+  mustard:'#e2a93b', mustardD:'#b47e1c', mustardL:'#f3d38f', kraftL:'#e2c9a5', kraft:'#c49a6a' };
+const WAYS = {
+  '빨강': { bg:[C.tomatoD, C.tomato, C.tomatoL], rayA:C.mustard, rayB:C.cream, dot:C.mustardL, eq:C.cream, haze:C.cream, stars:[C.mustard, C.teal, C.cream], notes:[C.cream, C.mustard, C.teal, C.white] },
+  '베이지': { bg:[C.kraft, C.kraftL, C.cream], rayA:C.tomato, rayB:C.teal, dot:C.tomatoL, eq:C.white, haze:C.white, stars:[C.mustard, C.tomato, C.teal], notes:[C.tomato, C.teal, C.mustard, C.ink] },
+  '청록': { bg:[C.tealD, C.teal, C.tealL], rayA:C.mustard, rayB:C.cream, dot:C.mustardL, eq:C.white, haze:C.cream, stars:[C.mustard, C.tomato, C.cream], notes:[C.cream, C.mustard, C.tomato, C.white] },
+  '머스터드': { bg:[C.mustardD, C.mustard, C.mustardL], rayA:C.tomato, rayB:C.cream, dot:C.tomatoL, eq:C.white, haze:C.cream, stars:[C.tomato, C.teal, C.cream], notes:[C.cream, C.tomato, C.teal, C.white] },
+};
+const P = WAYS[Q.get('c') || '빨강'];
+const LOOP = 3, BEAT = 0.375;
+const O = { x: -0.12 * W, y: 0.92 * H };            // 집중선 소실점 (왼쪽 아래 바깥)
+function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const R = rnd(42);
+/* 광선 목록: 각도(도), 폭(도), 색, 도트 여부 */
+const RAYS = [];
+for (let a = -74, i = 0; a < 6; i++) { const w = 4 + R() * 7; RAYS.push({ a: a + w / 2, w, col: i % 3 === 1 ? P.rayB : P.rayA, dots: i % 2 === 0, ph: R() * 6.28, alpha: .75 + R() * .25 }); a += w + 9 + R() * 9; }
+const STREAKS = Array.from({ length: 22 }, () => ({ a: -75 + R() * 80, r0: R(), len: .08 + R() * .14, sp: .5 + R() * .7, w: 1.5 + R() * 3.5 }));
+const SIZES = [16, 26, 38, 54, 72, 22, 46, 30];
+const STARS = Array.from({ length: 8 }, (_, i) => ({ a: -72 + i * 9.5 + R() * 4, r0: ((i * 0.37) % 1), sp: .22 + R() * .12, s: SIZES[i], col: P.stars[i % 3], rot: R() * 6 }));
+const NSIZES = [28, 44, 64, 36, 84, 52, 24, 70, 40];
+const NOTES = Array.from({ length: 6 }, (_, i) => ({ kind: i % 3, x0: .08 + (i * .113) % .9, y0: R(), s: NSIZES[i], col: P.notes[i % P.notes.length], sw: R() * 6.28, rot: (R() - .5) * .5, sp: 1 + (i % 2) }));
+/* 하프톤 패턴 */
+function dotPattern(col) { const p = document.createElement('canvas'); p.width = p.height = 22; const x = p.getContext('2d'); x.fillStyle = col; x.beginPath(); x.arc(5.5, 5.5, 4.2, 0, 7); x.arc(16.5, 16.5, 4.2, 0, 7); x.fill(); return g.createPattern(p, 'repeat'); }
+const DOT = dotPattern(P.dot); const DOT2 = dotPattern(P.rayA);
+const paper = new Image(); paper.src = 'paper.jpg';
+const deg = d => d * Math.PI / 180, FAR = Math.hypot(W, H) * 1.6;
+function wedge(a, w, r0 = 0) { const a0 = deg(a - w / 2), a1 = deg(a + w / 2); g.beginPath(); g.moveTo(O.x + Math.cos(a0) * r0, O.y + Math.sin(a0) * r0); g.lineTo(O.x + Math.cos(a0) * FAR, O.y + Math.sin(a0) * FAR); g.lineTo(O.x + Math.cos(a1) * FAR, O.y + Math.sin(a1) * FAR); g.lineTo(O.x + Math.cos(a1) * r0, O.y + Math.sin(a1) * r0); g.closePath(); }
+function starPath(x, y, r, rot) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI * i / 5 - Math.PI / 2 + rot, rr = i % 2 ? r * .5 : r; i ? g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); }
+function draw(t) {
+  const tl = (t % LOOP) / LOOP, beat = (t / BEAT) % 1, kick = Math.exp(-beat * 6);
+  // 1) 바탕 그라데이션
+  const bg = g.createLinearGradient(0, 0, W * .3, H); bg.addColorStop(0, P.bg[0]); bg.addColorStop(.55, P.bg[1]); bg.addColorStop(1, P.bg[2]);
+  g.globalAlpha = 1; g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // 3) 광선 (흔들리는 각도 + 잔상)
+  RAYS.forEach((r, i) => {
+    const sway = Math.sin(t * 2 * Math.PI / LOOP + r.ph) * 1.2, w = r.w * (1 + .12 * kick);
+    const fade = g.createRadialGradient(O.x, O.y, 0, O.x, O.y, FAR * .7);
+    fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(.25, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    g.save();
+    // 잔상(모션블러)
+    g.globalAlpha = .18 * r.alpha; g.fillStyle = r.col; wedge(r.a + sway - .9, w + 1.8, W * .12); g.fill();
+    g.globalAlpha = r.alpha; wedge(r.a + sway, w, W * .18); g.clip();
+    if (r.dots) { g.fillStyle = r.col; g.globalAlpha = .18 * r.alpha; g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.save(); g.translate((tl * 88) % 22, (-tl * 88) % 22); g.fillStyle = r.col === P.rayA ? DOT2 : DOT; g.fillRect(-30, -30, W + 60, H + 60); g.restore(); }
+    else { g.fillStyle = r.col; g.fillRect(0, 0, W, H); }
+    // 가장자리 밝은 선
+    g.restore();
+  });
+  // 4) 아래쪽 빛 번짐
+  const hz = g.createRadialGradient(W * .15, H * 1.05, 0, W * .15, H * 1.05, W * .7);
+  hz.addColorStop(0, hexA(P.haze, .85)); hz.addColorStop(.5, hexA(P.haze, .25)); hz.addColorStop(1, hexA(P.haze, 0));
+  g.globalAlpha = 1; g.fillStyle = hz; g.fillRect(0, 0, W, H);
+  // 5) 속도선
+  STREAKS.forEach(s => {
+    const rr = ((s.r0 + tl * (1 + (s.w * 7 | 0) % 3)) % 1) * 1.1, a = deg(s.a), r1 = FAR * .62 * rr + W * .15, r2 = r1 + FAR * s.len;
+    const x1 = O.x + Math.cos(a) * r1, y1 = O.y + Math.sin(a) * r1, x2 = O.x + Math.cos(a) * r2, y2 = O.y + Math.sin(a) * r2;
+    const lg = g.createLinearGradient(x1, y1, x2, y2); lg.addColorStop(0, hexA(C.white, 0)); lg.addColorStop(1, hexA(C.white, .85));
+    g.strokeStyle = lg; g.lineWidth = s.w; g.lineCap = 'round'; g.globalAlpha = Math.sin(rr / 1.1 * Math.PI); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  });
+  // 6) 꼬리 달린 별
+  STARS.forEach((s, i) => {
+    const rr = (s.r0 + tl * Math.round(s.sp * 4) ) % 1, a = deg(s.a), r = W * .2 + rr * FAR * .55;
+    const x = O.x + Math.cos(a) * r, y = O.y + Math.sin(a) * r, tail = s.s * 6;
+    const tx = x - Math.cos(a) * tail, ty = y - Math.sin(a) * tail;
+    g.globalAlpha = Math.min(1, Math.sin(rr * Math.PI) * 1.6);
+    const lg = g.createLinearGradient(tx, ty, x, y); lg.addColorStop(0, hexA(s.col, 0)); lg.addColorStop(1, hexA(s.col, .75));
+    g.strokeStyle = lg; g.lineWidth = s.s * .9; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke();
+    const sc = 1 + .18 * kick, rot = s.rot + t * 1.5;
+    g.save(); g.shadowColor = 'rgba(40,20,5,.35)'; g.shadowOffsetY = 6; g.shadowBlur = 8;
+    starPath(x, y, s.s * sc + 6, rot); g.fillStyle = C.white; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = C.white; g.fill(); g.stroke(); g.restore();
+    starPath(x, y, s.s * sc, rot); g.fillStyle = s.col; g.lineWidth = 6; g.strokeStyle = s.col; g.fill(); g.stroke();
+    starPath(x - s.s * .12, y - s.s * .15, s.s * sc * .5, rot); g.globalAlpha *= .35; g.fillStyle = C.white; g.fill();
+  });
+  // 7) 반짝이
+  for (let i = 0; i < 14; i++) { const r2 = rnd(100 + i), x = r2() * W, y = r2() * H * .8, ph = r2(), k = Math.max(0, Math.sin((tl + ph) * Math.PI * 4));
+    g.globalAlpha = k; g.fillStyle = C.white; sparkle(x, y, 10 + 14 * k); }
+  // 8) 음표 (맨 앞) — 아래에서 떠올라 흔들리며 지나감, 박자마다 통통
+  NOTES.forEach(n => {
+    const u = ((n.y0 + tl * n.sp) % 1), y = H * 1.15 - u * H * 1.35, x = n.x0 * W + Math.sin(u * 6.28 * 1.5 + n.sw) * 40;
+    const bob = 1 + .14 * kick * (n.kind === 1 ? 1 : .7);
+    g.globalAlpha = Math.min(1, Math.sin(u * Math.PI) * 2.2);
+    drawNote(n, x, y, n.s * bob, n.rot + Math.sin(tl * 6.28 * 2 + n.sw) * .18);
+  });
+  g.globalAlpha = 1;
+  // 8) 종이 질감
+  if (paper.complete && paper.naturalWidth) { g.globalAlpha = .4; g.globalCompositeOperation = 'multiply'; for (let x = 0; x < W; x += 512) for (let y = 0; y < H; y += 512) g.drawImage(paper, x, y, 512, 512); g.globalCompositeOperation = 'source-over'; }
+  g.globalAlpha = 1;
+}
+
+function notePath(kind, s) {   // 0: 8분음표 1: 이어진 16분음표 2: 4분음표
+  g.beginPath();
+  const head = (x, y) => { g.ellipse(x, y, s * .30, s * .22, -.45, 0, 7); };
+  if (kind === 1) { head(-s * .42, s * .55); g.moveTo(s * .55 + s * .30, s * .40); head(s * .55, s * .40);
+    g.rect(-s * .2, -s * .75, s * .1, s * 1.32); g.rect(s * .77, -s * .9, s * .1, s * 1.32);
+    g.moveTo(-s * .2, -s * .75); g.lineTo(s * .87, -s * .9); g.lineTo(s * .87, -s * .62); g.lineTo(-s * .2, -s * .47); g.closePath(); }
+  else { head(0, s * .55); g.rect(s * .2, -s * .75, s * .1, s * 1.3);
+    if (kind === 0) { g.moveTo(s * .3, -s * .75); g.quadraticCurveTo(s * .75, -s * .45, s * .62, -s * .05); g.quadraticCurveTo(s * .55, -s * .35, s * .3, -s * .42); g.closePath(); } }
+}
+function drawNote(n, x, y, s, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.lineJoin = 'round';
+  g.save(); g.shadowColor = 'rgba(40,20,5,.35)'; g.shadowOffsetY = s * .1; g.shadowBlur = s * .14;
+  notePath(n.kind, s); g.strokeStyle = C.white; g.lineWidth = Math.max(6, s * .16); g.stroke(); g.fillStyle = C.white; g.fill(); g.restore();
+  notePath(n.kind, s); g.fillStyle = n.col; g.fill();
+  g.globalAlpha *= .3; g.beginPath(); g.ellipse(-s * .08, s * .48, s * .1, s * .05, -.45, 0, 7); g.fillStyle = C.white; g.fill();
+  g.restore();
+}
+
+/* ================= 캐릭터 등장 (정면 · 왼쪽 · 슬로우모션) =================
+   0.4초에 촤아악 튀어나옴 → 0.3초 뒤부터 시간이 느려지며(슬로우모션)
+   배경·캐릭터·음표가 옆으로 천천히 흘러감. 오른쪽 절반은 버튼·설명 자리로 비워 둠.
+   ?char=파일이름(기본 image9)  ?pop=튀어나오는 시각 */
+const HERO = new Image(); HERO.src = (Q.get('char') || 'image9') + '_sticker.png';
+const POP = +(Q.get('pop') ?? .4), FAST = .3, SLOW = .16;      // 빠른 구간 길이, 슬로우모션 속도
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = u => 1 - Math.pow(1 - u, 4);
+const warp = t => t < POP ? t : POP + (t - POP < FAST ? t - POP : FAST + (t - POP - FAST) * SLOW);
+const HX = .315, HY = .5;                                       // 캐릭터 중심 (화면 비율)
+const PR = rnd(2024);
+const BURST = Array.from({ length: 26 }, (_, i) => {
+  const a = Math.PI * .3 + PR() * Math.PI * 1.4, sp = 480 + PR() * 620;
+  return { a, sp, s: [16, 28, 42, 60, 80, 24, 50, 34, 68][i % 9], kind: i % 2 ? 'note' : 'star', nk: i % 3,
+    col: [C.mustard, C.cream, C.teal, C.white, C.tomatoL][i % 5], rot: (PR() - .5) * 1.2, vr: (PR() - .5) * 2 };
+});
+function popStar(x, y, r, rot, col) { g.save(); g.translate(x, y); g.rotate(rot); g.lineJoin = 'round';
+  g.save(); g.shadowColor = 'rgba(40,20,5,.35)'; g.shadowOffsetY = r * .15; g.shadowBlur = r * .2; starPath(0, 0, r * 1.18, 0); g.fillStyle = C.white; g.lineWidth = r * .2; g.strokeStyle = C.white; g.fill(); g.stroke(); g.restore();
+  starPath(0, 0, r, 0); g.fillStyle = col; g.lineWidth = r * .12; g.strokeStyle = col; g.fill(); g.stroke();
+  starPath(-r * .1, -r * .12, r * .5, 0); g.globalAlpha *= .35; g.fillStyle = C.white; g.fill(); g.restore(); }
+function drawHero(t) {
+  const s = t - POP; if (s < 0 || !HERO.naturalWidth) return;
+  const sw = warp(t) - POP;                                   // 느려진 시간
+  const slow = Math.max(0, sw - FAST);                       // 슬로우모션 진행량
+  const flow = slow * 140;                                    // 옆으로 흘러가는 양(px)
+  const cx = W * HX, cy = H * HY;
+  // 1) 촤아악: 흰 섬광 원 + 퍼지는 고리 2겹
+  if (s < .42) { const u = clamp(s / .42);
+    g.globalAlpha = (1 - u) * .85; g.fillStyle = C.mustardL; g.beginPath(); g.arc(cx, cy, 160 + easeOut(u) * 760, 0, 7); g.fill();
+    g.globalAlpha = (1 - u); g.strokeStyle = C.mustard; g.lineWidth = 60 * (1 - u) + 4; g.beginPath(); g.arc(cx, cy, 220 + easeOut(u) * 1200, 0, 7); g.stroke();
+    g.globalAlpha = (1 - u) * .8; g.strokeStyle = C.tomatoL; g.lineWidth = 24 * (1 - u) + 2; g.beginPath(); g.arc(cx, cy, 120 + easeOut(u) * 860, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  // 3) 음표·별 폭발 — 빠르게 터진 뒤 슬로우모션으로 둥실, 오른쪽 빈 공간은 침범 적게
+  const burst = front => BURST.forEach((b, i) => {
+    if ((i % 3 === 0) !== front) return;
+    const dist = b.sp * easeOut(clamp(sw / .55));
+    let x = cx + Math.cos(b.a) * dist * 1.25 + flow * (.6 + (i % 4) * .15), y = cy + Math.sin(b.a) * dist * .9 - slow * 40;
+    const sc = clamp(sw / .12) * (1 - .25 * clamp((sw - .2) / .3)), life = 1 - clamp((slow - 2.2) / .6);
+    if (life <= 0) return; g.globalAlpha = life;
+    if (b.kind === 'star') popStar(x, y, b.s * .55 * sc, b.rot + sw * b.vr, b.col);
+    else drawNote({ kind: b.nk, col: b.col }, x, y, b.s * sc, b.rot + slow * .15 * (i % 2 ? 1 : -1));
+    g.globalAlpha = 1;
+  });
+  burst(false);
+  // 4) 캐릭터: 작게 → 크게 확 (찌그러짐 없음), 이후 천천히 옆·위로 흘러가며 아주 조금 커짐
+  const u = clamp(sw / .5), grow = .05 + .95 * (1 - Math.pow(1 - u, 2));
+  const sc = grow * (1 + slow * .012), x = cx + flow * .35, y = cy - slow * 10 + (1 - easeOut(u)) * H * .12;
+  const h = H * .86, w = h * HERO.width / HERO.height;   // 화면 안에 꽉 차게(위아래 여백 약 7%)
+  g.save(); g.globalAlpha = clamp(sw / .06); g.translate(x, y); g.rotate(-.03 + slow * .006); g.scale(sc, sc);
+  g.shadowColor = 'rgba(40,20,5,.4)'; g.shadowOffsetY = 22; g.shadowBlur = 28;
+  g.drawImage(HERO, -w / 2, -h / 2, w, h); g.restore(); g.globalAlpha = 1;
+  burst(true);
+}
+function frame(t) {
+  const tw = warp(t), slow = Math.max(0, tw - POP - FAST);
+  g.save(); const pan = -60 + (t < POP ? 0 : slow * 90);       // 배경도 옆으로 조금씩
+  g.translate(W / 2 + pan, H / 2); g.scale(1.08, 1.08); g.translate(-W / 2, -H / 2);
+  draw(tw); g.restore(); drawHero(t);
+}
+function roundRect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function sparkle(x, y, r) { g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); }
+function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+window.render = t => frame(t);
+if (!Q.has('t')) { let n = 0, t0 = 0, go = !Q.has('wait'), ready = false; const run = () => { t0 = performance.now(); (function loop() { frame(window.__t = (performance.now() - t0) / 1000); requestAnimationFrame(loop); })(); };
+  addEventListener('message', e => { if (e.data === 'play' && !go) { go = true; if (ready) run(); } });
+  const start = () => { if (++n < 2) return; ready = true; frame(0); try { parent.postMessage('heroReady', '*'); } catch (_) {} if (go) run(); }; paper.complete ? start() : paper.onload = start; HERO.complete && HERO.naturalWidth ? start() : HERO.onload = start; }
+else { let n = 0; const go = () => { if (++n === 2) { frame(+Q.get('t')); document.title = 'ready'; } }; paper.onload = go; HERO.onload = go; }
+</script></body></html>
