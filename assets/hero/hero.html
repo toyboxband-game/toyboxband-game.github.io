@@ -74,10 +74,7 @@ function draw(t) {
     const lg = g.createLinearGradient(tx, ty, x, y); lg.addColorStop(0, hexA(s.col, 0)); lg.addColorStop(1, hexA(s.col, .75));
     g.strokeStyle = lg; g.lineWidth = s.s * .9; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke();
     const sc = 1 + .18 * kick, rot = s.rot + t * 1.5;
-    g.save(); g.shadowColor = 'rgba(40,20,5,.35)'; g.shadowOffsetY = 6; g.shadowBlur = 8;
-    starPath(x, y, s.s * sc + 6, rot); g.fillStyle = C.white; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = C.white; g.fill(); g.stroke(); g.restore();
-    starPath(x, y, s.s * sc, rot); g.fillStyle = s.col; g.lineWidth = 6; g.strokeStyle = s.col; g.fill(); g.stroke();
-    starPath(x - s.s * .12, y - s.s * .15, s.s * sc * .5, rot); g.globalAlpha *= .35; g.fillStyle = C.white; g.fill();
+    sprite(SPR.star[i % 3], x, y, s.s * sc * 2.5, rot * .3);
   });
   // 7) 반짝이
   for (let i = 0; i < 14; i++) { const r2 = rnd(100 + i), x = r2() * W, y = r2() * H * .8, ph = r2(), k = Math.max(0, Math.sin((tl + ph) * Math.PI * 4));
@@ -87,7 +84,7 @@ function draw(t) {
     const u = ((n.y0 + tl * n.sp) % 1), y = H * 1.15 - u * H * 1.35, x = n.x0 * W + Math.sin(u * 6.28 * 1.5 + n.sw) * 40;
     const bob = 1 + .14 * kick * (n.kind === 1 ? 1 : .7);
     g.globalAlpha = Math.min(1, Math.sin(u * Math.PI) * 2.2);
-    drawNote(n, x, y, n.s * bob, n.rot + Math.sin(tl * 6.28 * 2 + n.sw) * .18);
+    sprite(SPR.note[n.kind], x, y, n.s * bob * 1.6, n.rot + Math.sin(tl * 6.28 * 2 + n.sw) * .18);
   });
   g.globalAlpha = 1;
   // 8) 종이 질감
@@ -118,6 +115,12 @@ function drawNote(n, x, y, s, rot) {
    배경·캐릭터·음표가 옆으로 천천히 흘러감. 오른쪽 절반은 버튼·설명 자리로 비워 둠.
    ?char=파일이름(기본 image9)  ?pop=튀어나오는 시각 */
 const HERO = new Image(); HERO.src = (Q.get('char') || 'image9') + '_sticker.png';
+const SPR = { star: ['fx_star_1', 'fx_star_2', 'fx_star_3'], note: ['fx_note_1', 'fx_note_2', 'fx_note_3'] };
+for (const k in SPR) SPR[k] = SPR[k].map(n => { const im = new Image(); im.src = '../fx/' + n + '.webp'; return im; });
+function sprite(im, x, y, size, rot, shadow = true) {   // size = 긴 변 기준 px
+  if (!im.complete || !im.naturalWidth) return; const k = size / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  g.save(); g.translate(x, y); g.rotate(rot); if (shadow) { g.shadowColor = 'rgba(40,20,5,.35)'; g.shadowOffsetY = size * .06; g.shadowBlur = size * .08; }
+  g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }
 const POP = +(Q.get('pop') ?? .4), FAST = .3, SLOW = .16;      // 빠른 구간 길이, 슬로우모션 속도
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const easeOut = u => 1 - Math.pow(1 - u, 4);
@@ -151,8 +154,8 @@ function drawHero(t) {
     let x = cx + Math.cos(b.a) * dist * 1.25 + flow * (.6 + (i % 4) * .15), y = cy + Math.sin(b.a) * dist * .9 - slow * 40;
     const sc = clamp(sw / .12) * (1 - .25 * clamp((sw - .2) / .3)), life = 1 - clamp((slow - 2.2) / .6);
     if (life <= 0) return; g.globalAlpha = life;
-    if (b.kind === 'star') popStar(x, y, b.s * .55 * sc, b.rot + sw * b.vr, b.col);
-    else drawNote({ kind: b.nk, col: b.col }, x, y, b.s * sc, b.rot + slow * .15 * (i % 2 ? 1 : -1));
+    if (b.kind === 'star') sprite(SPR.star[i % 3], x, y, b.s * 1.3 * sc, b.rot + sw * b.vr * .5);
+    else sprite(SPR.note[b.nk], x, y, b.s * 1.45 * sc, b.rot + slow * .15 * (i % 2 ? 1 : -1));
     g.globalAlpha = 1;
   });
   burst(false);
