@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Toy-Box Band</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Toy-Box Band">
+<meta name="theme-color" content="#14232a"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="assets/icon180.png">
 <style>
 /* =====================================================================
    디자인 토큰 — 색은 배경·캐릭터 그림에서 뽑은 그대로 유지
@@ -23,10 +26,10 @@
   --sh:drop-shadow(0 .45cqw .55cqw rgba(45,22,8,.35));   /* 종이 한 겹 그림자 */
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;background:#0f1d1c;overflow:hidden;font-family:var(--f);color:var(--ink)}
+html,body{width:100%;height:100%;height:100dvh;background:#0f1d1c;overflow:hidden;font-family:var(--f);color:var(--ink)}
 body{display:flex;align-items:center;justify-content:center;touch-action:none}
 button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
-#game{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;background:var(--teal-dd);container-type:size}
+#game{position:relative;width:min(100vw,177.78vh);height:min(56.25vw,100vh);width:min(100vw,177.78dvh);height:min(56.25vw,100dvh);overflow:hidden;background:var(--teal-dd);container-type:size}
 .layer{position:absolute;inset:0}
 .hidden{display:none!important}
 #stage{z-index:0}#bench{z-index:2}#fx{z-index:3}#disc{z-index:4}#curtains{z-index:5}
@@ -2083,6 +2086,9 @@ function buildGuide() {
 @keyframes rotPh{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+#iosTip{display:none;margin:0;max-width:46cqw;font-weight:800;font-size:1.25cqw;line-height:1.45;text-align:center;color:#fff6e6;text-shadow:0 .15cqw .4cqw rgba(0,0,0,.6)}
+html.ios-browser #iosTip{display:block}
 </style>`
     + `<div style="position:absolute;left:50%;top:2%;transform:translateX(-50%);animation:breathe var(--beat) ease-in-out infinite alternate">${starSVG(4.4)}</div>`;
 }
@@ -2111,7 +2117,8 @@ let debugOn = false;
 window.addEventListener('keydown', e => { if (e.key === 'd' || e.key === 'D') { debugOn = !debugOn; $('debug').style.display = debugOn ? 'block' : 'none'; } });
 window.addEventListener('pointerdown', () => { touch(); if (ctx && ctx.state === 'suspended') ctx.resume(); });
 const on = (id, fn) => $(id).addEventListener('click', fn);
-const MOBILE = matchMedia('(pointer:coarse)').matches;   // 폰은 가벼운 720p 영상(각 2MB)
+const MOBILE = matchMedia('(pointer:coarse)').matches;
+if (/iP(hone|od)/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) document.documentElement.classList.add('ios-browser');   // 폰은 가벼운 720p 영상(각 2MB)
 on('btnStart', () => { startAudio(); playVideo(MOBILE ? 'assets/prologue_m.mp4' : 'assets/prologue.mp4', goBuild); });
 on('heroNext', () => { sfx('tick'); const done = state.members.size >= MEMBERS.length; closeHero(() => { if (done) goGuide(); else refreshJunk(); }); });
 on('btnHow', () => { startAudio(); goGuide(); });
