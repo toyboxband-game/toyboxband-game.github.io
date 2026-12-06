@@ -552,9 +552,9 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
 .condArch::after{content:"";position:absolute;inset:0;border-radius:inherit;background:url(assets/tex/kraft.jpg) 0 0/18cqw;mix-blend-mode:multiply;opacity:.55}
 .conductor .nm{display:none}
 
-#vidLayer{position:absolute;inset:0;z-index:9;background:#000;display:none}
+#vidLayer{position:absolute;inset:0;z-index:9;background:#000;display:none;overflow:hidden}
 #vidLayer.show{display:block}
-#vid,#vid2{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}#vid2{z-index:0;opacity:0}#vid{z-index:1}
+#vid,#vid2{transform-origin:50% 42%;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}#vid2{z-index:0;opacity:0}#vid{z-index:1}
 #epiEnd{position:absolute;inset:0;z-index:5;display:none;pointer-events:none}#epiEnd.on{display:block}
 #epiEnd .blk{position:absolute;inset:0;background:#000;opacity:0}
 #epiEnd .lg{position:absolute;left:50%;top:26%;width:46%;transform:translate(-50%,0) scale(.4);opacity:0;filter:drop-shadow(0 .4cqw .8cqw rgba(0,0,0,.6))}
@@ -956,24 +956,44 @@ const SFX = {
   whoosh() { if (ctx) noise(ctx.currentTime, 0.35, uiGain, { vol: 0.18, hp: 900, lp: 5000 }); },
 };
 const SND = {}, SND_FILES = ['tick', 'pick', 'drop', 'back', 'done', 'boop', 'whoosh', 'hero', 'found', 'discover', 'aha'];
-/* 팀 캐릭터별 음악 (160BPM · 4마디 = 6초 루프) — 몸통(악기)마다 하나, 지휘자는 loop_bass 무한 반복 */
-const LOOP_FILES = { cond: 'loop_bass', 1: 'loop_vocal_electro_34', 2: 'loop_drum_rock_44', 3: 'loop_string_classic_24', 4: 'loop_wind_jazz_68' };
-const LOOP_LEN = BAR * LOOP_BARS, LOOPS = {}, loopSrc = {};
+/* 팀 캐릭터별 음악 (160BPM · 4마디 = 6초 루프, 리버브 꼬리는 앞에 이어 붙여 모두 정확히 6초)
+   몸통 = 악기, 팔 = 장르, 다리 = 박자 → loop_{악기}_{장르}_{박자}.wav  /  지휘자 = loop_conductor_bass 무한 반복 */
+const LOOP_INST = { 1: 'vocal', 2: 'drum', 3: 'string', 4: 'wind' }, LOOP_GENRE = { 1: 'rock', 2: 'classic', 3: 'electro', 4: 'jazz' }, LOOP_METER = { 1: '44', 2: '34', 3: '24', 4: '68' };
+const LOOP_HAVE = new Set(['drum_electro_44', 'drum_rock_44',
+  ...['classic', 'electro', 'jazz', 'rock'].flatMap(g => ['24', '34', '44', '68'].flatMap(m => [`vocal_${g}_${m}`, `wind_${g}_${m}`])),
+  ...['classic', 'electro', 'jazz', 'rock'].flatMap(g => ['24', '44', '68'].map(m => `string_${g}_${m}`))]);
+function loopKey(t) {   // 그 조합의 파일이 없으면: 같은 악기·장르 다른 박자 → 같은 악기·박자 다른 장르 → 같은 악기 아무거나
+  const i = LOOP_INST[t.body], g = LOOP_GENRE[t.arms], m = LOOP_METER[t.legs], ok = k => LOOP_HAVE.has(k);
+  if (ok(`${i}_${g}_${m}`)) return `loop_${i}_${g}_${m}`;
+  for (const mm of ['44', '24', '68', '34']) if (ok(`${i}_${g}_${mm}`)) return `loop_${i}_${g}_${mm}`;
+  for (const gg of ['rock', 'electro', 'classic', 'jazz']) if (ok(`${i}_${gg}_${m}`)) return `loop_${i}_${gg}_${m}`;
+  return 'loop_' + [...LOOP_HAVE].find(k => k.startsWith(i + '_'));
+}
+// 파일마다 녹음 크기가 달라(최대 28dB 차이) 조합할 때 묻히지 않게 평균 크기를 맞춤 (지휘자 베이스는 팀 원본 그대로)
+const LOOP_GAIN = {"drum_electro_44":0.56,"drum_rock_44":1.29,"string_classic_24":1.44,"string_classic_44":2.06,"string_classic_68":3.16,"string_electro_24":2.5,"string_electro_44":1.68,"string_electro_68":3.16,"string_jazz_24":2.52,"string_jazz_44":1.38,"string_jazz_68":3.16,"string_rock_24":0.81,"string_rock_44":1.66,"string_rock_68":3.16,"vocal_classic_24":3.07,"vocal_classic_34":2.49,"vocal_classic_44":2.31,"vocal_classic_68":3.16,"vocal_electro_24":0.47,"vocal_electro_34":1.03,"vocal_electro_44":1.43,"vocal_electro_68":2.57,"vocal_jazz_24":2.1,"vocal_jazz_34":2.84,"vocal_jazz_44":1.51,"vocal_jazz_68":3.16,"vocal_rock_24":1.16,"vocal_rock_34":1.41,"vocal_rock_44":0.85,"vocal_rock_68":1.31,"wind_classic_24":1.38,"wind_classic_34":2.23,"wind_classic_44":0.91,"wind_classic_68":1.08,"wind_electro_24":2.0,"wind_electro_34":1.49,"wind_electro_44":1.3,"wind_electro_68":1.52,"wind_jazz_24":1.83,"wind_jazz_34":3.0,"wind_jazz_44":1.52,"wind_jazz_68":1.49,"wind_rock_24":1.96,"wind_rock_34":3.06,"wind_rock_44":1.67,"wind_rock_68":1.65};
+const LOOP_LEN = BAR * LOOP_BARS, LOOPS = {}, loopSrc = {}, loopLoading = {};
+function loadLoop(name) {
+  if (LOOPS[name]) return Promise.resolve(LOOPS[name]);
+  return loopLoading[name] ||= fetch(`assets/audio/${name}.wav`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => (LOOPS[name] = buf)).catch(() => null);
+}
 function loadSounds() {
   const get = (n, url, store = SND) => fetch(url).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { store[n] = buf; if (n === 'bgm' || n === 'bgm_title') startBGM(); }).catch(() => {});
   get('bgm', 'assets/audio/bgm_prologue.mp3'); get('bgm_title', 'assets/audio/bgm_title2.mp3'); SND_FILES.forEach(n => get(n, `assets/audio/sfx_${n}.mp3`));
-  Object.entries(LOOP_FILES).forEach(([k, f]) => get(k, `assets/audio/${f}.wav`, LOOPS));
+  loadLoop('loop_conductor_bass').then(b => { if (b) LOOPS.cond = b; });
 }
 const loopOffset = t => (((t - state.t0) % LOOP_LEN) + LOOP_LEN) % LOOP_LEN;
 function startLoop(uid, key, t) {
-  stopLoop(uid); const buf = LOOPS[key]; if (!buf || !ctx) return;
+  stopLoop(uid); if (!ctx) return; const buf = LOOPS[key];
+  if (!buf) { const want = loopWant[uid] = key; loadLoop(key).then(b => { if (b && loopWant[uid] === want && !loopSrc[uid] && (uid === DRAFT ? state.bench : state.pads.some(p => p.toy === uid))) startLoop(uid, key); }); return; }
+  delete loopWant[uid];
   const at = Math.max(t ?? ctx.currentTime, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(buf.duration, LOOP_LEN);
-  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(1, at + 0.02);
+  const lv = LOOP_GAIN[String(key).replace('loop_', '')] ?? 1; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(lv, at + 0.02);
   src.connect(g); g.connect(loopBus); src.start(at, state.started ? loopOffset(at) : 0); loopSrc[uid] = { src, g };
 }
+const loopWant = {};
 function stopLoop(uid, at) {
-  const L = loopSrc[uid]; if (!L) return; delete loopSrc[uid]; const t = Math.max(at ?? ctx.currentTime, ctx.currentTime);
+  delete loopWant[uid]; const L = loopSrc[uid]; if (!L) return; delete loopSrc[uid]; const t = Math.max(at ?? ctx.currentTime, ctx.currentTime);
   L.g.gain.cancelScheduledValues(t); L.g.gain.setValueAtTime(L.g.gain.value, t); L.g.gain.linearRampToValueAtTime(0, t + 0.08); try { L.src.stop(t + 0.1); } catch (e) {}
 }
 const COND = 'conductor';
@@ -1015,11 +1035,11 @@ const sounding = () => { const a = onStage().map(uid => state.toys[uid]); if (st
 
 function scheduleStep(step, t) {
   const bar = Math.floor(step / 16) % LOOP_BARS, s = step % 16;
-  if (s === 0) { state.pads.forEach(p => { if (p.toy && p.pendingAt !== null) { p.activeAt = t; p.pendingAt = null; setGain(p.toy, 1, t); startLoop(p.toy, state.toys[p.toy].body, t); } }); updateLevel(t); }
+  if (s === 0) { state.pads.forEach(p => { if (p.toy && p.pendingAt !== null) { p.activeAt = t; p.pendingAt = null; setGain(p.toy, 1, t); startLoop(p.toy, loopKey(state.toys[p.toy]), t); } }); updateLevel(t); }
   sounding().forEach(toy => {
     const g = GRIDS[toy.legs], hits = g.hits, i = hits.findIndex(h => h[0] === s); if (i < 0) return;
     const next = i + 1 < hits.length ? hits[i + 1][0] : hits[0][0] + 16, dur = (next - s) * STEP, off = g.swing && s % 4 === 2 ? STEP * 0.45 : 0;
-    if (voice[toy.uid] && !LOOPS[toy.body]) playHit(toy, i, hits[i][1], bar, t + off, dur - off, voice[toy.uid].gain);
+    if (voice[toy.uid] && INSTR_ON) playHit(toy, i, hits[i][1], bar, t + off, dur - off, voice[toy.uid].gain);
     visQueue.push({ t: t + off, uid: toy.uid, body: toy.body, arms: toy.arms, acc: hits[i][1] });
   });
   if (state.climaxOn) playClimax(bar, s, t);
@@ -1292,7 +1312,7 @@ function openBench(slot, editing) {
   const pick = a => a[Math.floor(Math.random() * a.length)].id;
   const draft = editing ? { ...state.toys[editing] } : { body: pick(BODIES), arms: pick(ARMS), legs: pick(LEGS), slot };
   state.bench = { slot, editing, draft, tab: 'body' };
-  ensureVoice(DRAFT, draft.arms); setGain(DRAFT, 1); startLoop(DRAFT, draft.body);
+  ensureVoice(DRAFT, draft.arms); setGain(DRAFT, 1); startLoop(DRAFT, loopKey(draft));
   $('btnDelete').style.display = editing ? '' : 'none';
   $('bench').classList.add('open'); sfx('whoosh');
   updateBench(); $('previewToy')._snap = { kind: 'all', t: performance.now() + 250 };
@@ -1308,7 +1328,7 @@ function updateBench() {
 function pickPart(kind, id) {
   const { draft } = state.bench; touch();
   if (draft[kind] === id) { sfx('tick'); $('previewToy').dataset.pop = performance.now(); return; }
-  const prevBody = draft.body; draft[kind] = id; if (kind === 'arms') ensureVoice(DRAFT, id); if (draft.body !== prevBody) startLoop(DRAFT, draft.body);
+  const prevKey = loopKey(draft); draft[kind] = id; if (kind === 'arms') ensureVoice(DRAFT, id); if (loopKey(draft) !== prevKey) startLoop(DRAFT, loopKey(draft));
   updateBench(); snapPart(kind);
 }
 function setTab(k) { state.bench.tab = k; sfx('tick'); updateBench(); $('opts').querySelectorAll('.opt').forEach((o, i) => o.animate([{ transform: 'translateY(3cqw) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, delay: i * 50, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'backwards' })); }
@@ -1327,7 +1347,7 @@ function deleteToy() {
   const pi = state.pads.findIndex(p => p.toy === editing); if (pi >= 0) removeFromPad(pi);
   toyEls[editing].remove(); delete toyEls[editing]; delete state.toys[editing]; dropVoice(editing); sfx('back'); closeBench();
 }
-function randomBench() { const { draft } = state.bench, pick = a => a[Math.floor(Math.random() * a.length)].id; draft.body = pick(BODIES); draft.arms = pick(ARMS); draft.legs = pick(LEGS); ensureVoice(DRAFT, draft.arms); startLoop(DRAFT, draft.body); updateBench(); $('previewToy')._snap = { kind: 'all', t: performance.now() }; sfx('pick'); }
+function randomBench() { const { draft } = state.bench, pick = a => a[Math.floor(Math.random() * a.length)].id; draft.body = pick(BODIES); draft.arms = pick(ARMS); draft.legs = pick(LEGS); ensureVoice(DRAFT, draft.arms); startLoop(DRAFT, loopKey(draft)); updateBench(); $('previewToy')._snap = { kind: 'all', t: performance.now() }; sfx('pick'); }
 $('bench').addEventListener('click', e => {
   const t = e.target.closest('.tab'); if (t) return setTab(t.dataset.k);
   const o = e.target.closest('.opt'); if (o) pickPart(state.bench.tab, +o.dataset.id);
@@ -1937,23 +1957,45 @@ function playVideo(src, then, keepBand) {
   wipe(() => { v.muted = false; v.src = src; box.classList.add('show'); v.currentTime = 0; const pr = v.play(); if (pr) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); });
 }
 /* 에필로그: 멤버 그림자가 다 나올 때(26.3초)까지는 영상 그대로 → 그림자만 남고 주변이 까매짐 → 그림자 아래 로고 → [처음으로] */
-const EPI_STOP = 29.2;   // 영상이 스스로 어두워지는 끝부분
+const EPI_STOP = 29.2, EPI_ZOOM = 25.6;   // 25.6초부터 천천히 확대 → 29.2초에 까매지며 로고
 function playEpilogue() {
-  touch(); const box = $('vidLayer'), v = $('vid'), E = $('epiEnd'); let hit = false; state.scene = 'video';
-  if (loopBus) { loopBus.gain.cancelScheduledValues(ctx.currentTime); loopBus.gain.setTargetAtTime(0, ctx.currentTime, .25); }
+  touch(); const box = $('vidLayer'), v = $('vid'), E = $('epiEnd'); let hit = false, raf = 0; state.scene = 'video';
+  $('endBtn').classList.remove('show');
+  // 1) 미리 불러 두기 (검게 덮일 동안 버퍼링)
+  E.classList.remove('on', 'done'); E.querySelectorAll('*').forEach(el => el.getAnimations().forEach(a => a.cancel()));
+  v.pause(); v.muted = false; v.volume = 0; v.style.transform = ''; v.style.opacity = 0; v.src = 'assets/epilogue.mp4'; v.preload = 'auto'; v.load();
+  // 2) 밴드 소리는 1.4초에 걸쳐 서서히 줄이고, 화면은 검게 천천히 덮음 (원 닦아내기 없이)
+  if (loopBus) { const t = ctx.currentTime; loopBus.gain.cancelScheduledValues(t); loopBus.gain.setValueAtTime(loopBus.gain.value, t); loopBus.gain.linearRampToValueAtTime(0, t + 1.4); }
+  box.getAnimations().forEach(a => a.cancel()); box.classList.add('show');
+  box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1200, easing: 'ease-in-out', fill: 'forwards' });
+  const volTo = (to, ms) => { const from = v.volume, t0 = performance.now(); const st = () => { const k = Math.min(1, (performance.now() - t0) / ms); v.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(st); }; st(); };
+  const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const zoom = () => {   // 마지막 장면: 점점 확대
+    if (state.scene !== 'video' && state.scene !== 'epiEnd') return;
+    const t = v.currentTime, k = Math.max(0, Math.min(1, (t - EPI_ZOOM) / (EPI_STOP + .9 - EPI_ZOOM)));
+    v.style.transform = `scale(${1 + .2 * ease(k)})`;
+    if (!hit && t >= EPI_STOP) finale();
+    raf = requestAnimationFrame(zoom);
+  };
   const finale = () => {
-    if (hit) return; hit = true; v.ontimeupdate = null; state.scene = 'epiEnd'; stopLoop(COND); $('endBtn').classList.remove('show');
+    if (hit) return; hit = true; state.scene = 'epiEnd'; stopLoop(COND); $('endBtn').classList.remove('show');
     const [blk, lg, btn] = ['.blk', '.lg', '#epiHome'].map(q => E.querySelector(q));
     E.classList.add('on');
-    blk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, easing: 'ease-in', fill: 'forwards' });
+    blk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, easing: 'ease-in', fill: 'forwards' });
     lg.animate([{ opacity: 0, transform: 'translate(-50%,8%) scale(.5)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1.06)', offset: .7 }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 800, delay: 1100, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
     setTimeout(() => { if (state.scene === 'epiEnd') { sfx('done'); burst(fxW * .5, fxH * .45, 20, 1.3); } }, 1500);
+    setTimeout(() => cancelAnimationFrame(raf), 1300);
     btn.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 450, delay: 2300, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'forwards' }).onfinish = () => E.classList.add('done');
   };
-  v.onerror = finale; v.onended = finale;
-  v.ontimeupdate = () => { if (v.currentTime >= EPI_STOP) finale(); };
+  v.onerror = finale; v.onended = finale; v.ontimeupdate = null;
   vidDone = () => finale();   // 건너뛰기 → 바로 마지막 장면
-  wipe(() => { E.classList.remove('on', 'done'); v.muted = false; v.src = 'assets/epilogue.mp4'; box.classList.add('show'); v.currentTime = 0; const pr = v.play(); if (pr) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); });
+  // 3) 검게 덮인 뒤 영상이 서서히 밝아지고 소리도 서서히 커짐
+  setTimeout(() => {
+    if (state.scene !== 'video') return;
+    v.currentTime = 0; const pr = v.play(); if (pr) pr.catch(() => { v.muted = true; v.play().catch(() => {}); });
+    v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, easing: 'ease-out', fill: 'forwards' }).onfinish = () => { v.style.opacity = 1; };
+    volTo(1, 1500); raf = requestAnimationFrame(zoom);
+  }, 1250);
 }
 function goJunk() {
   state.scene = 'junk'; touch(); preloadHeroes();
@@ -2074,7 +2116,7 @@ on('wake', wakeUp);
 on('vidSkip', () => { if ($('vidLayer').classList.contains('clip')) { const v = $('vid'); v.onended && v.onended(); } else vidDone && vidDone(); });
 on('vidNext', nextFromAlive);
 on('endBtn', () => { if (state.scene !== 'stage') return; if (state.bench) closeBench(); playEpilogue(); });
-on('epiHome', () => { sfx('back'); const E = $('epiEnd'), v = $('vid');
+on('epiHome', () => { sfx('back'); const E = $('epiEnd'), v = $('vid'); v.style.transform = ''; v.style.opacity = ''; v.getAnimations().forEach(a => a.cancel()); v.volume = 1;
   wipe(() => { v.pause(); v.onended = v.ontimeupdate = v.onerror = null; v.removeAttribute('src'); v.load(); E.classList.remove('on', 'done'); E.querySelectorAll('*').forEach(el => el.getAnimations().forEach(a => a.cancel()));
     $('vidLayer').classList.remove('show'); $('endBtn').classList.remove('show'); if (loopBus) loopBus.gain.setTargetAtTime(0.6, ctx.currentTime, .3);
     if (state.bench) closeBench(); closeBook(); if (heroOpen) closeHero(); state.members = new Set(); resetPlay(); $('curtains').classList.remove('open'); state.scene = 'title'; showOnly('sTitle'); }); });
