@@ -125,7 +125,7 @@ const POP = +(Q.get('pop') ?? .4), FAST = .3, SLOW = .16;      // 빠른 구간 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const easeOut = u => 1 - Math.pow(1 - u, 4);
 const warp = t => t < POP ? t : POP + (t - POP < FAST ? t - POP : FAST + (t - POP - FAST) * SLOW);
-const HX = .315, HY = .5;                                       // 캐릭터 중심 (화면 비율)
+const HX = .5, HY = .5;                                       // 캐릭터 중심 (화면 비율)
 const PR = rnd(2024);
 const BURST = Array.from({ length: 26 }, (_, i) => {
   const a = Math.PI * .3 + PR() * Math.PI * 1.4, sp = 480 + PR() * 620;
@@ -161,9 +161,11 @@ function drawHero(t) {
   burst(false);
   // 4) 캐릭터: 작게 → 크게 확 (찌그러짐 없음), 이후 천천히 옆·위로 흘러가며 아주 조금 커짐
   const u = clamp(sw / .5), grow = .05 + .95 * (1 - Math.pow(1 - u, 2));
-  const sc = grow * (1 + slow * .012), x = cx + flow * .35, y = cy - slow * 10 + (1 - easeOut(u)) * H * .12;
-  const h = H * .86, w = h * HERO.width / HERO.height;   // 화면 안에 꽉 차게(위아래 여백 약 7%)
-  g.save(); g.globalAlpha = clamp(sw / .06); g.translate(x, y); g.rotate(-.03 + slow * .006); g.scale(sc, sc);
+  // 튀어나온 뒤 멈추지 않고 계속 통통 (실제 시간 기준, 바닥에 닿을 때 살짝 찌그러짐)
+  const bt = s - .5, bo = bt > 0 ? Math.abs(Math.sin(bt * Math.PI * 1.55)) : 0, land = bt > 0 ? Math.pow(1 - bo, 6) : 0;
+  const sc = grow, x = cx, y = cy + (1 - easeOut(u)) * H * .12 - bo * H * .055 + H * .02 * (bt > 0 ? 1 : 0);
+  const h = H * .82, w = h * HERO.width / HERO.height;   // 화면 안에 꽉 차게
+  g.save(); g.globalAlpha = clamp(sw / .06); g.translate(x, y + h * sc / 2); g.rotate(bt > 0 ? Math.sin(bt * Math.PI * .775) * .035 : -.03); g.scale(sc * (1 + land * .06), sc * (1 - land * .07)); g.translate(0, -h / 2);
   g.shadowColor = 'rgba(40,20,5,.4)'; g.shadowOffsetY = 22; g.shadowBlur = 28;
   g.drawImage(HERO, -w / 2, -h / 2, w, h); g.restore(); g.globalAlpha = 1;
   burst(true);
