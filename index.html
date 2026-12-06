@@ -315,7 +315,8 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
 /* =====================================================================
    로딩
    ===================================================================== */
-#loading{transition:opacity .5s}
+#loading{transition:opacity .5s;background:#2e4041}
+body.boot #game{background:#2e4041}body.boot #game>:not(#loading){visibility:hidden}
 #loadWord{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:flex;gap:.3cqw;font-size:6.4cqw}
 #loadWord span{display:inline-block;animation:hop calc(var(--beat)*2) cubic-bezier(.3,0,.3,1) infinite}
 @keyframes hop{0%{transform:translateY(0) scale(1.1,.9)}14%{transform:translateY(-.25em) scale(.94,1.08)}36%{transform:translateY(0) scale(1.05,.95)}50%,100%{transform:none}}
@@ -570,7 +571,9 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
 #wake .tapH{position:absolute;left:53%;top:40%;width:5cqw;height:5cqw;filter:drop-shadow(0 .3cqw .4cqw rgba(0,0,0,.5));animation:tapHand 1.3s ease-in-out infinite}
 @keyframes tapRing{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.5);opacity:0}}
 @keyframes tapHand{0%,100%{transform:translate(.6cqw,.8cqw) rotate(-8deg)}40%{transform:translate(0,0) rotate(-14deg) scale(.92)}}
-#vidSkip{position:absolute;right:2.2%;bottom:3%;opacity:.85;z-index:6}#vidNext{z-index:6}
+#vidSkip{position:absolute;right:2.2%;bottom:3%;opacity:.85;z-index:6}
+#btnMuteT{position:absolute;right:2.2%;top:3.5%;z-index:12;width:5.2cqw;height:5.2cqw}#btnMuteT svg{width:58%;height:58%}#btnMuteT.off{opacity:.75}
+#flowSkip{position:absolute;right:2.2%;bottom:3%;z-index:15;opacity:.85;display:none}#flowSkip.show{display:inline-flex}#vidNext{z-index:6}
 /* ===== 지휘자 조립 ===== */
 #sBuild .bbg{position:absolute;inset:0;background:url(assets/bg/bg_darken.jpg) center/100% 100%;filter:brightness(.72)}
 #sBuild .bbg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 30% 50% at 50% 56%,rgba(255,236,190,.3),transparent 70%)}
@@ -647,7 +650,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
 .bpart.placed[data-k="hat"]{z-index:2}
 </style>
 </head>
-<body>
+<body class="boot">
 <div id="rotate" aria-live="polite"><div class="ph"><i></i></div><b>휴대폰을 가로로 돌려 주세요</b><span>Toy-Box Band는 가로 화면으로 플레이해요</span></div>
 <svg width="0" height="0" style="position:absolute">
   <defs>
@@ -731,6 +734,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
 
   <!-- ============ 타이틀 ============ -->
   <div id="sTitle" class="layer">
+    <button class="ibtn teal" id="btnMuteT" title="소리 켜기/끄기"><svg><use href="#iSound"/></svg></button>
     <div class="backdrop" data-layer="bg"></div>
     <div class="hangs" id="titleHangs" data-layer="bg"></div>
     <div class="sideCurt l" data-layer="bg"></div><div class="sideCurt r" data-layer="bg"></div>
@@ -785,7 +789,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
       <div id="junkCnt"></div>
     </div>
   </div>
-  <div id="vidLayer" data-layer="ui"><video id="vid" playsinline preload="auto"></video><video id="vid2" playsinline muted preload="auto"></video><div id="epiEnd"><i class="blk"></i><img class="lg" src="assets/ui/ui_title.webp" alt="Toy-Box Band"><button class="pill tomato" id="epiHome">처음으로 ▶</button></div><button id="wake" aria-label="지휘자 깨우기"><i class="tapR"></i><svg class="tapH"><use href="#iHand"/></svg></button><button class="pill small cream" id="vidSkip">건너뛰기 ▶▶</button><button class="pill tomato big" id="vidNext">다음 ▶</button></div>
+  <div id="vidLayer" data-layer="ui"><video id="vid" playsinline preload="auto"></video><video id="vid2" playsinline muted preload="auto"></video><div id="epiEnd"><i class="blk"></i><img class="lg" src="assets/ui/ui_title.webp" alt="Toy-Box Band"><button class="pill tomato" id="epiHome">처음으로 ▶</button></div><button id="wake" aria-label="지휘자 깨우기"><i class="tapR"></i></button><button class="pill small cream" id="vidSkip">건너뛰기 ▶▶</button><button class="pill tomato big" id="vidNext">다음 ▶</button></div>
     <div id="heroLayer" class="layer"><button class="pill tomato" id="heroNext">계속 찾기 ▶</button></div>
 
   <!-- ============ 엔딩 ============ -->
@@ -818,6 +822,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
   <!-- ============ 화면 전환 / 로딩 ============ -->
   <div id="trans" class="layer"><i class="tw" style="background:#e2a93b"></i><i class="tw" style="background:#6cc5c1"></i><i class="tw" style="background:#f4ead4"></i><i class="tw tdot" style="background-color:#e4572e"></i>
     <div id="tIcons"><img class="ti" src="assets/fx/fx_star_2.webp" style="left:50%;top:50%;width:14cqw" alt=""><img class="ti" src="assets/fx/fx_star_1.webp" style="left:36%;top:38%;width:5.5cqw" alt=""><img class="ti" src="assets/fx/fx_star_3.webp" style="left:63%;top:62%;width:6.5cqw" alt=""><img class="ti" src="assets/fx/fx_note_1.webp" style="left:61%;top:33%;width:4.2cqw" alt=""><img class="ti" src="assets/fx/fx_note_2.webp" style="left:39%;top:66%;width:4cqw" alt=""></div></div>
+  <button class="pill small cream" id="flowSkip">건너뛰기 ▶▶</button>
   <div id="loading" class="layer" data-layer="bg">
     <div class="backdrop"></div>
     <div class="hangs" id="loadHangs"></div>
@@ -1009,13 +1014,14 @@ function startBGM() {
   if (!titleSrc && SND.bgm_title) titleSrc = mk(SND.bgm_title, titleGain);
   bgmLevel(true);
 }
-let bgmTarget = -1;
+let bgmTarget = -1, junkMusic = true;   // 쓰레기장 음악은 배경이 밝아지는 순간부터 천천히
 function bgmLevel(force) {   // 메인화면 = 픽셀 전자음악 · 쓰레기장/놀이방법 = 기본 배경음악 · 무대 = 밴드 루프만
   if (!bgmGain) return; const sc = state.scene, band = sc === 'stage' || sc === 'ending';
   // 메인화면·쓰레기장·놀이방법 = 픽셀 음악 / 지휘자 조립·살아나는 장면 = 프롤로그와 이어지는 잔잔한 뮤직박스 / 영상·무대 = 없음
-  const tv = ['title', 'loading', 'junk', 'guide'].includes(sc) ? 0.5 : 0, bv = sc === 'build' ? 1 : 0, key = tv + '/' + bv;
+  const tv = ['title', 'loading', 'junk', 'guide'].includes(sc) && !(sc === 'junk' && !junkMusic) ? 0.5 : 0, bv = sc === 'build' ? 1 : 0, key = tv + '/' + bv;
   if (key === bgmTarget && !force) return; bgmTarget = key; const now = ctx.currentTime;
-  [[titleGain, tv], [bgmGain, bv]].forEach(([g, v]) => { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(v, now, v ? 0.5 : 0.35); });
+  const soft = sc === 'junk';   // 쓰레기장으로 넘어갈 때: 뮤직박스는 천천히 빠지고, 픽셀 음악은 천천히 들어옴
+  [[titleGain, tv], [bgmGain, bv]].forEach(([g, v]) => { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(v, now, v ? (soft ? 1.1 : 0.5) : (soft ? 0.9 : 0.35)); });
   // 지휘자: 무대에 있는 동안 loop_bass 무한 반복
   if (band && state.started && !loopSrc[COND] && LOOPS.cond) startLoop(COND, 'cond', state.nextStepTime + (16 - state.loopStep % 16) % 16 * STEP);
   if (!band && sc !== 'video' && loopSrc[COND]) stopLoop(COND);
@@ -1471,6 +1477,7 @@ function frame() {
   // 다섯 자리가 한 바퀴(4마디) 이상 연주되면 '공연 마치기' 버튼
   const ready = state.fullSince !== null && now - state.fullSince > BAR * LOOP_BARS - 0.1;
   $('endBtn').classList.toggle('show', ready && state.scene === 'stage');
+  $('flowSkip').classList.toggle('show', state.scene === 'build' || state.scene === 'junk');
   if (debugOn) $('debug').textContent = `마디 ${Math.floor(((state.loopStep + 63) % 64) / 16) + 1}/4 · 단계 ${state.level} · 무대 ${lit} · 입자 ${particles.length}`;
   if (state.scene !== 'loading' && state.scene !== 'title' && Date.now() - state.lastInput > IDLE_MS && !drag) goTitle();
 }
@@ -1670,6 +1677,11 @@ function startAudio() {
   if (!state.started) { state.started = true; state.loopStep = 0; state.nextStepTime = ctx.currentTime + 0.1; state.t0 = state.nextStepTime; if (!timer) timer = setInterval(scheduler, 25); }
 }
 function goTitle() { if (state.bench) closeBench(); closeBook(); if (heroOpen) closeHero(); state.members = new Set(); resetPlay(); state.scene = 'title'; wipe(() => { $('curtains').classList.remove('open'); showOnly('sTitle'); }); }
+function skipToGuide() {   // 지휘자 장면·멤버 찾기를 건너뛰고 놀이 방법으로 (멤버는 모두 찾은 것으로)
+  if (!['build', 'junk'].includes(state.scene)) return; sfx('tick');
+  if (heroOpen) closeHero(); closeClip(); clipRun++; condSpr.pause(); junkMusic = true;
+  state.members = new Set(MEMBERS.map(m => m.key)); goGuide();
+}
 function goGuide() { state.scene = 'guide'; touch(); wipe(() => { showOnly('sGuide'); playGuide(); }); }
 function goStage() { touch(); startAudio(); wipe(() => { showOnly(null); $('curtains').classList.add('open'); state.scene = 'stage'; }); }
 function goEnding() {
@@ -1924,7 +1936,7 @@ function playClip(src, onEnd, fallback) { playClips([{ src }], onEnd, fallback);
 /* 고민하는 영상 끝 → 쓰레기장으로 천천히 디졸브 (닦아내기 없이) */
 function clipToJunk() {
   if (state.scene !== 'build') return;
-  state.scene = 'junk'; touch(); preloadHeroes();
+  state.scene = 'junk'; junkMusic = false; touch(); preloadHeroes();
   buildJunk(); showOnly('sJunk'); $('sJunk').classList.add('dark'); $('junkCond').classList.remove('show');
   const box = $('vidLayer'); box.getAnimations().forEach(a => a.cancel());
   box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => { closeClip(); junkIntro(); };
@@ -1959,7 +1971,7 @@ function playVideo(src, then, keepBand) {
     if (loopBus) { loopBus.gain.cancelScheduledValues(ctx.currentTime); loopBus.gain.setTargetAtTime(LOOP_BUS, ctx.currentTime, .3); }
     wipe(() => { box.classList.remove('show'); v.removeAttribute('src'); v.load(); state.scene = prev; then && then(); }); };
   v.onended = vidDone; v.onerror = () => { if (!finished) { finished = true; state.scene = prev; box.classList.remove('show'); if (loopBus) loopBus.gain.setTargetAtTime(LOOP_BUS, ctx.currentTime, .3); then && then(); } };
-  wipe(() => { v.muted = false; v.src = src; box.classList.add('show'); v.currentTime = 0; const pr = v.play(); if (pr) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); });
+  wipe(() => { v.muted = muted; v.src = src; box.classList.add('show'); v.currentTime = 0; const pr = v.play(); if (pr) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); });
 }
 /* 에필로그: 멤버 그림자가 다 나올 때(26.3초)까지는 영상 그대로 → 그림자만 남고 주변이 까매짐 → 그림자 아래 로고 → [처음으로] */
 const EPI_STOP = 29.2, EPI_ZOOM = 25.6;   // 25.6초부터 천천히 확대 → 29.2초에 까매지며 로고
@@ -1968,7 +1980,7 @@ function playEpilogue() {
   $('endBtn').classList.remove('show');
   // 1) 미리 불러 두기 (검게 덮일 동안 버퍼링)
   E.classList.remove('on', 'done'); E.querySelectorAll('*').forEach(el => el.getAnimations().forEach(a => a.cancel()));
-  v.pause(); v.muted = false; v.volume = 0; v.style.transform = ''; v.style.opacity = 0; v.src = MOBILE ? 'assets/epilogue_m.mp4' : 'assets/epilogue.mp4'; v.preload = 'auto'; v.load();
+  v.pause(); v.muted = muted; v.volume = 0; v.style.transform = ''; v.style.opacity = 0; v.src = MOBILE ? 'assets/epilogue_m.mp4' : 'assets/epilogue.mp4'; v.preload = 'auto'; v.load();
   // 2) 밴드 소리는 1.4초에 걸쳐 서서히 줄이고, 화면은 검게 천천히 덮음 (원 닦아내기 없이)
   if (loopBus) { const t = ctx.currentTime; loopBus.gain.cancelScheduledValues(t); loopBus.gain.setValueAtTime(loopBus.gain.value, t); loopBus.gain.linearRampToValueAtTime(0, t + 1.4); }
   box.getAnimations().forEach(a => a.cancel()); box.classList.add('show');
@@ -2003,7 +2015,7 @@ function playEpilogue() {
   }, 1250);
 }
 function goJunk() {
-  state.scene = 'junk'; touch(); preloadHeroes();
+  state.scene = 'junk'; junkMusic = false; touch(); preloadHeroes();
   wipe(() => { closeClip(); buildJunk(); showOnly('sJunk'); $('sJunk').classList.add('dark'); $('junkCond').classList.remove('show'); }).then(junkIntro);
 }
 /* 지휘자 가리키기 애니메이션: 투명 배경 스프라이트(60프레임·12fps) — 아이폰 사파리는 투명 WebM 영상을 못 그려서 초록 배경이 보였음 */
@@ -2015,6 +2027,11 @@ const condSpr = { img: Object.assign(new Image(), { src: 'assets/cond_point_spri
   draw() { const cv = document.querySelector('#junkCond canvas'); if (!cv || !this.img.complete) return; const f = Math.floor(this.currentTime * this.fps) % this.n; if (f === this.last) return; this.last = f;
     const g = cv.getContext('2d'); g.clearRect(0, 0, this.w, this.h); g.drawImage(this.img, (f % this.cols) * this.w, Math.floor(f / this.cols) * this.h, this.w, this.h, 0, 0, this.w, this.h); } };
 condSpr.img.onload = () => { condSpr.last = -1; condSpr.draw(); };
+function junkStartMusic() {   // 멤버찾기 음악을 처음부터 다시 틀고 천천히 키움
+  if (junkMusic) return; junkMusic = true;
+  if (titleSrc) { try { titleSrc.stop(); } catch (e) {} titleSrc = null; } if (titleGain && ctx) { titleGain.gain.cancelScheduledValues(ctx.currentTime); titleGain.gain.setValueAtTime(0, ctx.currentTime); }
+  startBGM();
+}
 function junkIntro() {   // 어둠 속 지휘자 먼저 → 지휘봉으로 가리키는 순간 멤버들 조명이 켜지며 튀어나옴 → 배경이 밝아짐 → 말풍선
   const sc = $('junkScene'), hides = [...document.querySelectorAll('.hide')], c = $('junkCond'), v = condSpr;
   hides.forEach(h => h.classList.add('pre')); c.classList.remove('talk');
@@ -2031,12 +2048,13 @@ function junkIntro() {   // 어둠 속 지휘자 먼저 → 지휘봉으로 가�
     }, i * 200));
     setTimeout(() => {   // 배경 공개
       if (state.scene !== 'junk') return;
-      $('sJunk').classList.remove('dark'); document.querySelectorAll('.jspot').forEach(sp => sp.animate([{ opacity: .75 }, { opacity: .25 }], { duration: 900, fill: 'forwards' }));
+      $('sJunk').classList.remove('dark'); junkStartMusic(); document.querySelectorAll('.jspot').forEach(sp => sp.animate([{ opacity: .75 }, { opacity: .25 }], { duration: 900, fill: 'forwards' }));
       setTimeout(() => { if (state.scene === 'junk') c.classList.add('talk'); }, 650);
     }, hides.length * 200 + 650);
   };
   const tick = () => { if (fired || state.scene !== 'junk') return; if (v.currentTime >= POINT) go(); else requestAnimationFrame(tick); };
   requestAnimationFrame(tick); setTimeout(go, 2200);   // 영상이 안 움직여도 진행
+  setTimeout(() => { if (state.scene === 'junk') junkStartMusic(); }, 6000);
 }
 
 /* ================= 놀이 방법 ================= */
@@ -2135,9 +2153,15 @@ on('btnHow', () => { startAudio(); goGuide(); });
 on('btnBook2', () => { startAudio(); openBook(); });
 on('btnBook', openBook); on('btnBookClose', () => { sfx('back'); closeBook(); });
 on('btnGo', goStage);
+on('flowSkip', skipToGuide);
 on('btnBack', () => { sfx('back'); state.scene = 'title'; wipe(() => showOnly('sTitle')); });
 on('btnHome', () => { sfx('back'); goTitle(); });
-on('btnMute', () => { muted = !muted; $('btnMute').classList.toggle('off', muted); $('btnMute').querySelector('use').setAttribute('href', muted ? '#iMute' : '#iSound'); if (master) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.05); });
+function setMuted(m) {   // 메인화면·무대 음소거 버튼 공용 — 효과음·배경음·밴드·영상 소리 모두
+  muted = m; ['btnMute', 'btnMuteT'].forEach(id => { const b = $(id); if (!b) return; b.classList.toggle('off', muted); b.querySelector('use')?.setAttribute('href', muted ? '#iMute' : '#iSound'); });
+  if (master) master.gain.setTargetAtTime(muted ? 0 : 0.85, ctx.currentTime, 0.05); $('vid').muted = muted;
+}
+on('btnMuteT', () => { setMuted(!muted); if (!muted) sfx('tick'); });
+on('btnMute', () => setMuted(!muted));
 on('btnFull', () => { try { const r = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); r?.catch?.(() => {}); } catch (e) {} });
 on('btnDone', finishBench); on('btnCancel', () => { sfx('back'); closeBench(); }); on('btnDelete', deleteToy); on('btnRandom', randomBench);
 on('wake', wakeUp);
@@ -2159,7 +2183,7 @@ preload().then(() => setTimeout(() => {
 }, 300));
 on('btnEnter', () => {
   if (matchMedia('(pointer:coarse)').matches) { try { const r = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); r?.then?.(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } catch (e) {} }   // 폰: 전체화면 + 가로 고정(안드로이드)
-  unlockAudio(); sfx('tick'); const L = $('loading'); state.scene = 'title'; touch();
+  document.body.classList.remove('boot'); unlockAudio(); sfx('tick'); const L = $('loading'); state.scene = 'title'; touch();
   L.animate([{ clipPath: 'circle(150% at 50% 50%)' }, { clipPath: 'circle(0% at 50% 55%)' }], { duration: 650, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }).onfinish = () => L.classList.add('hidden');
 });
 </script>
