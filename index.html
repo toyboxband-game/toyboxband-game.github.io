@@ -626,7 +626,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
 .hide.popup.found .ch{animation:boing .5s ease-in-out infinite alternate!important}
 #junkCond{position:absolute;left:2.5%;bottom:3.5%;width:28%;z-index:6;opacity:0;transform:translateX(-60%);transition:.6s cubic-bezier(.3,1.4,.5,1);pointer-events:none}
 #junkCond.show{opacity:1;transform:none}
-#junkCond video{width:100%;display:block;filter:drop-shadow(0 .5cqw .6cqw rgba(0,0,0,.55))}
+#junkCond canvas{width:100%;display:block;filter:drop-shadow(0 .5cqw .6cqw rgba(0,0,0,.55))}
 #junkCond .say{position:absolute;left:30%;bottom:92%;white-space:nowrap;font-weight:900;font-size:1.55cqw;color:var(--ink);background:#fffaf0;border:.35cqw solid var(--ink);border-radius:1.6cqw;padding:.8cqw 1.6cqw;box-shadow:.4cqw .5cqw 0 rgba(0,0,0,.35);transform:scale(.3) rotate(-6deg);transform-origin:0 100%;opacity:0;transition:.4s cubic-bezier(.3,1.6,.5,1) .5s}
 #junkCond.show.talk .say{transform:rotate(-3deg);opacity:1;animation:sayBob 2s ease-in-out 1s infinite alternate}
 #junkCond .say{transition-delay:0s}
@@ -637,7 +637,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
 #junkScene .hide .ch,#junkScene .hide img{overflow:visible}
 #junkScene .ping{z-index:3}
 
-#junkCond video{filter:brightness(1.1) drop-shadow(0 0 .7cqw rgba(255,250,235,.55)) drop-shadow(0 .5cqw .6cqw rgba(0,0,0,.45))!important}
+#junkCond canvas{filter:brightness(1.1) drop-shadow(0 0 .7cqw rgba(255,250,235,.55)) drop-shadow(0 .5cqw .6cqw rgba(0,0,0,.45))!important}
 
 
 
@@ -778,7 +778,7 @@ button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
     <div id="buildSay" data-layer="ui">멤버들을 찾아줘!</div>
   </div>
   <div id="sJunk" class="layer hidden">
-    <div id="junkCond" data-layer="char"><video src="assets/cond_point.webm" muted loop playsinline preload="auto"></video></div>
+    <div id="junkCond" data-layer="char"><canvas width="333" height="311"></canvas></div>
     <div id="junkScene" class="layer" data-layer="char"></div>
     <div data-layer="ui">
       <div class="banner" id="junkTitle"><span class="tape" style="left:-1.6cqw;top:-1cqw;transform:rotate(-28deg)"></span>밴드를 위한 부품을 찾아줘!</div>
@@ -2005,8 +2005,17 @@ function goJunk() {
   state.scene = 'junk'; touch(); preloadHeroes();
   wipe(() => { closeClip(); buildJunk(); showOnly('sJunk'); $('sJunk').classList.add('dark'); $('junkCond').classList.remove('show'); }).then(junkIntro);
 }
+/* 지휘자 가리키기 애니메이션: 투명 배경 스프라이트(60프레임·12fps) — 아이폰 사파리는 투명 WebM 영상을 못 그려서 초록 배경이 보였음 */
+const condSpr = { img: Object.assign(new Image(), { src: 'assets/cond_point_sprite.webp' }), n: 60, fps: 12, cols: 10, w: 333, h: 311, t0: 0, off: 0, playing: false, last: -1,
+  get currentTime() { return this.playing ? ((performance.now() - this.t0) / 1000) % (this.n / this.fps) : this.off; },
+  set currentTime(v) { this.off = v; this.t0 = performance.now() - v * 1000; this.last = -1; this.draw(); },
+  play() { if (!this.playing) { this.playing = true; this.t0 = performance.now() - this.off * 1000; const tick = () => { if (!this.playing) return; this.draw(); requestAnimationFrame(tick); }; tick(); } return Promise.resolve(); },
+  pause() { this.off = this.currentTime; this.playing = false; },
+  draw() { const cv = document.querySelector('#junkCond canvas'); if (!cv || !this.img.complete) return; const f = Math.floor(this.currentTime * this.fps) % this.n; if (f === this.last) return; this.last = f;
+    const g = cv.getContext('2d'); g.clearRect(0, 0, this.w, this.h); g.drawImage(this.img, (f % this.cols) * this.w, Math.floor(f / this.cols) * this.h, this.w, this.h, 0, 0, this.w, this.h); } };
+condSpr.img.onload = () => { condSpr.last = -1; condSpr.draw(); };
 function junkIntro() {   // 어둠 속 지휘자 먼저 → 지휘봉으로 가리키는 순간 멤버들 조명이 켜지며 튀어나옴 → 배경이 밝아짐 → 말풍선
-  const sc = $('junkScene'), hides = [...document.querySelectorAll('.hide')], c = $('junkCond'), v = c.querySelector('video');
+  const sc = $('junkScene'), hides = [...document.querySelectorAll('.hide')], c = $('junkCond'), v = condSpr;
   hides.forEach(h => h.classList.add('pre')); c.classList.remove('talk');
   c.classList.add('show'); try { v.currentTime = 0; } catch (e) {} v.play().catch(() => {});
   const POINT = .72; let fired = false;
