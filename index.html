@@ -902,7 +902,7 @@ function initAudio() {
   bgmGain = ctx.createGain(); bgmGain.gain.value = 0; bgmGain.connect(master);
   titleGain = ctx.createGain(); titleGain.gain.value = 0; titleGain.connect(master);
   // 모든 루프가 이 loopBus(master 0.6 + 리미터)를 거쳐 나가게 — 드럼 볼륨 튐 방지
-  loopBus = ctx.createGain(); loopBus.gain.value = 0.6;
+  loopBus = ctx.createGain(); loopBus.gain.value = LOOP_BUS;
   const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -6; limiter.ratio.value = 20; limiter.attack.value = 0.003; limiter.release.value = 0.15;
   loopBus.connect(limiter); limiter.connect(master);
   loadSounds();
@@ -972,7 +972,10 @@ function loopKey(t) {   // 그 조합의 파일이 없으면: 같은 악기·장
   return 'loop_' + [...LOOP_HAVE].find(k => k.startsWith(i + '_'));
 }
 // 파일마다 녹음 크기가 달라(최대 28dB 차이) 조합할 때 묻히지 않게 평균 크기를 맞춤 (지휘자 베이스는 팀 원본 그대로)
-const LOOP_GAIN = {"drum_classic_24":4.24,"drum_classic_34":3.98,"drum_classic_44":1.69,"drum_classic_68":2.97,"drum_electro_24":0.76,"drum_electro_34":1.21,"drum_electro_44":1.1,"drum_electro_68":0.69,"drum_jazz_24":0.87,"drum_jazz_34":0.71,"drum_jazz_44":1.79,"drum_jazz_68":0.54,"drum_rock_24":2.52,"drum_rock_34":3.11,"drum_rock_44":2.16,"drum_rock_68":2.71,"string_classic_24":1.59,"string_classic_34":1.26,"string_classic_44":2.04,"string_classic_68":6.31,"string_electro_24":2.62,"string_electro_34":0.94,"string_electro_44":1.84,"string_electro_68":6.31,"string_jazz_24":2.81,"string_jazz_34":1.33,"string_jazz_44":1.65,"string_jazz_68":6.31,"string_rock_24":0.87,"string_rock_34":0.99,"string_rock_44":1.3,"string_rock_68":6.31,"vocal_classic_24":2.97,"vocal_classic_34":2.2,"vocal_classic_44":2.16,"vocal_classic_68":5.84,"vocal_electro_24":1.22,"vocal_electro_34":0.96,"vocal_electro_44":1.19,"vocal_electro_68":2.29,"vocal_jazz_24":2.05,"vocal_jazz_34":2.98,"vocal_jazz_44":1.35,"vocal_jazz_68":2.86,"vocal_rock_24":1.09,"vocal_rock_34":1.32,"vocal_rock_44":0.83,"vocal_rock_68":1.42,"wind_classic_24":1.4,"wind_classic_34":2.24,"wind_classic_44":0.9,"wind_classic_68":1.08,"wind_electro_24":1.64,"wind_electro_34":1.46,"wind_electro_44":1.09,"wind_electro_68":1.42,"wind_jazz_24":1.7,"wind_jazz_34":2.63,"wind_jazz_44":1.36,"wind_jazz_68":1.33,"wind_rock_24":1.49,"wind_rock_34":2.47,"wind_rock_44":1.25,"wind_rock_68":1.25};
+const LOOP_GAIN = {}; /* 사운드 담당이 직접 맞춘 밸런스(toybox_loops_6s_volume_balance)를 그대로 사용 */
+const LOOP_BUS = 0.75;
+/* 그룹 단위 보정(파일 안 밸런스는 그대로): 드럼 +3dB, 지휘자 베이스 -5dB(이전 음량) */
+const GROUP_GAIN = { drum: 1.41, cond: 0.56 };
 const LOOP_LEN = BAR * LOOP_BARS, LOOPS = {}, loopSrc = {}, loopLoading = {};
 function loadLoop(name) {
   if (LOOPS[name]) return Promise.resolve(LOOPS[name]);
@@ -990,7 +993,7 @@ function startLoop(uid, key, t) {
   delete loopWant[uid];
   const at = Math.max(t ?? ctx.currentTime, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(buf.duration, LOOP_LEN);
-  const lv = LOOP_GAIN[String(key).replace('loop_', '')] ?? 1; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(lv, at + 0.02);
+  const kk = String(key).replace('loop_', ''); const lv = (LOOP_GAIN[kk] ?? 1) * (GROUP_GAIN[kk.split('_')[0]] ?? 1); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(lv, at + 0.02);
   src.connect(g); g.connect(loopBus); src.start(at, state.started ? loopOffset(at) : 0); loopSrc[uid] = { src, g };
 }
 const loopWant = {};
@@ -1953,9 +1956,9 @@ function playVideo(src, then, keepBand) {
   const prev = state.scene; state.scene = 'video'; box._prev = prev;
   if (loopBus) { loopBus.gain.cancelScheduledValues(ctx.currentTime); loopBus.gain.setTargetAtTime(0, ctx.currentTime, .25); }
   vidDone = () => { if (finished) return; finished = true; v.pause(); v.onended = v.onerror = null;
-    if (loopBus) { loopBus.gain.cancelScheduledValues(ctx.currentTime); loopBus.gain.setTargetAtTime(0.6, ctx.currentTime, .3); }
+    if (loopBus) { loopBus.gain.cancelScheduledValues(ctx.currentTime); loopBus.gain.setTargetAtTime(LOOP_BUS, ctx.currentTime, .3); }
     wipe(() => { box.classList.remove('show'); v.removeAttribute('src'); v.load(); state.scene = prev; then && then(); }); };
-  v.onended = vidDone; v.onerror = () => { if (!finished) { finished = true; state.scene = prev; box.classList.remove('show'); if (loopBus) loopBus.gain.setTargetAtTime(0.6, ctx.currentTime, .3); then && then(); } };
+  v.onended = vidDone; v.onerror = () => { if (!finished) { finished = true; state.scene = prev; box.classList.remove('show'); if (loopBus) loopBus.gain.setTargetAtTime(LOOP_BUS, ctx.currentTime, .3); then && then(); } };
   wipe(() => { v.muted = false; v.src = src; box.classList.add('show'); v.currentTime = 0; const pr = v.play(); if (pr) pr.catch(() => { v.muted = true; v.play().catch(() => {}); }); });
 }
 /* 에필로그: 멤버 그림자가 다 나올 때(26.3초)까지는 영상 그대로 → 그림자만 남고 주변이 까매짐 → 그림자 아래 로고 → [처음으로] */
@@ -2143,7 +2146,7 @@ on('vidNext', nextFromAlive);
 on('endBtn', () => { if (state.scene !== 'stage') return; if (state.bench) closeBench(); playEpilogue(); });
 on('epiHome', () => { sfx('back'); const E = $('epiEnd'), v = $('vid'); v.style.transform = ''; v.style.opacity = ''; v.getAnimations().forEach(a => a.cancel()); v.volume = 1;
   wipe(() => { v.pause(); v.onended = v.ontimeupdate = v.onerror = null; v.removeAttribute('src'); v.load(); E.classList.remove('on', 'done'); E.querySelectorAll('*').forEach(el => el.getAnimations().forEach(a => a.cancel()));
-    $('vidLayer').classList.remove('show'); $('endBtn').classList.remove('show'); if (loopBus) loopBus.gain.setTargetAtTime(0.6, ctx.currentTime, .3);
+    $('vidLayer').classList.remove('show'); $('endBtn').classList.remove('show'); if (loopBus) loopBus.gain.setTargetAtTime(LOOP_BUS, ctx.currentTime, .3);
     if (state.bench) closeBench(); closeBook(); if (heroOpen) closeHero(); state.members = new Set(); resetPlay(); $('curtains').classList.remove('open'); state.scene = 'title'; showOnly('sTitle'); }); });
 on('btnAgain', () => { sfx('tick'); resetPlay(); state.scene = 'stage'; wipe(() => { showOnly(null); $('curtains').classList.add('open'); }); });
 on('btnToTitle', () => { sfx('back'); goTitle(); });
