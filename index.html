@@ -897,6 +897,7 @@ let ctx, master, busFilter, comp, uiGain, climaxGain, noiseBuf, instrGain, bgmGa
 const INSTR_ON = false;   // 합성 악기음은 끔 — 악기 소리는 팀 WAV 루프(LOOP_FILES)로 재생
 const voice = {};
 function initAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // 아이폰 무음 모드여도 게임 소리가 나도록 (iOS 17+)
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
   master = ctx.createGain(); master.gain.value = muted ? 0 : 0.85;
@@ -2144,7 +2145,7 @@ function preload() {
 function touch() { state.lastInput = Date.now(); }
 let debugOn = false;
 window.addEventListener('keydown', e => { if (e.key === 'd' || e.key === 'D') { debugOn = !debugOn; $('debug').style.display = debugOn ? 'block' : 'none'; } });
-window.addEventListener('pointerdown', () => { touch(); if (ctx && ctx.state === 'suspended') ctx.resume(); });
+window.addEventListener('pointerdown', () => { touch(); if (ctx && ctx.state !== 'running') ctx.resume(); });   // 화면 잠금·전화 후 돌아와도 터치 한 번에 소리 복구
 const on = (id, fn) => $(id).addEventListener('click', fn);
 const MOBILE = matchMedia('(pointer:coarse)').matches;
 if (/iP(hone|od)/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) document.documentElement.classList.add('ios-browser');   // 폰은 가벼운 720p 영상(각 2MB)
