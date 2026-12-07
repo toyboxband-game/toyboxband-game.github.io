@@ -1476,8 +1476,9 @@ function frame() {
   stageFx(now, tms, bp, phase, beatInBar);
   // 다섯 자리가 한 바퀴(4마디) 이상 연주되면 '공연 마치기' 버튼
   const ready = state.fullSince !== null && now - state.fullSince > BAR * LOOP_BARS - 0.1;
-  $('endBtn').classList.toggle('show', ready && state.scene === 'stage');
-  $('flowSkip').classList.toggle('show', state.scene === 'build' || state.scene === 'junk');
+  if (ready) state.endReady = true;   // 한 번 나타난 '공연 마치기'는 멤버를 바꿔도 계속 유지
+  $('endBtn').classList.toggle('show', !!state.endReady && state.scene === 'stage');
+  $('flowSkip').classList.toggle('show', (state.scene === 'build' || state.scene === 'junk') && !heroOpen);   // 멤버 카드(계속 찾기 버튼)가 떠 있을 땐 숨김
   if (debugOn) $('debug').textContent = `마디 ${Math.floor(((state.loopStep + 63) % 64) / 16) + 1}/4 · 단계 ${state.level} · 무대 ${lit} · 입자 ${particles.length}`;
   if (state.scene !== 'loading' && state.scene !== 'title' && Date.now() - state.lastInput > IDLE_MS && !drag) goTitle();
 }
@@ -1704,7 +1705,7 @@ function resetPlay() {
   coverEls.forEach(c => c.getAnimations().forEach(a => a.cancel()));
   state.pads.forEach(p => p.shown = false);
   Object.keys(toyEls).forEach(uid => { toyEls[uid].remove(); delete toyEls[uid]; dropVoice(uid); });
-  state.toys = {}; particles.length = 0; visQueue.length = 0; mode = null; $('tint').style.opacity = 0; state.fullSince = null; lastLit = -1;
+  state.toys = {}; particles.length = 0; visQueue.length = 0; mode = null; $('tint').style.opacity = 0; state.fullSince = null; state.endReady = false; lastLit = -1;
   placeAllToys(); touch();
 }
 
